@@ -1,0 +1,59 @@
+name: Suite 21 fast Ruff
+
+on:
+  push:
+    branches:
+      - "21-integrate-scoreform-quillan-concord-attention"
+    paths:
+      - "scripts/issue21_*.py"
+      - "tests/test_issue21_*.py"
+      - "paper_data_suite/module_attention_selection.py"
+      - ".github/workflows/issue21-fast-ruff.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ruff-issue21:
+    name: Issue 21 automated import/style gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.11"
+      - name: Install Ruff
+        run: python -m pip install "ruff>=0.15.18,<0.16"
+      - name: Show auto-fix diff if needed (read-only)
+        shell: bash
+        run: |
+          python -m ruff check --fix --diff \
+            scripts/issue21_scoreform_offline_preflight.py \
+            scripts/issue21_other_producers_offline_preflight.py \
+            scripts/issue21_disposable_selected_profiles.py \
+            tests/test_issue21_slice_a_contract_audit.py \
+            tests/test_issue21_slice_b0_scope_selection.py \
+            tests/test_issue21_slice_b1_offline_scoreform.py \
+            tests/test_issue21_slice_c0d0_offline_producers.py \
+            tests/test_issue21_slice_e0_core067_release_pin.py \
+            tests/test_issue21_slice_e1_disposable_profiles.py \
+            tests/test_issue21_slice_e2a_synthetic_invocation.py \
+            paper_data_suite/module_attention_selection.py
+      - name: Enforce clean Ruff result
+        shell: bash
+        run: |
+          python -m ruff check \
+            scripts/issue21_scoreform_offline_preflight.py \
+            scripts/issue21_other_producers_offline_preflight.py \
+            scripts/issue21_disposable_selected_profiles.py \
+            tests/test_issue21_slice_a_contract_audit.py \
+            tests/test_issue21_slice_b0_scope_selection.py \
+            tests/test_issue21_slice_b1_offline_scoreform.py \
+            tests/test_issue21_slice_c0d0_offline_producers.py \
+            tests/test_issue21_slice_e0_core067_release_pin.py \
+            tests/test_issue21_slice_e1_disposable_profiles.py \
+            tests/test_issue21_slice_e2a_synthetic_invocation.py \
+            paper_data_suite/module_attention_selection.py
