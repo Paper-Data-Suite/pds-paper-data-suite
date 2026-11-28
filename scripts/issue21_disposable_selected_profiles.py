@@ -216,45 +216,45 @@ def inspect_disposable_selected_profiles(
             return E1Observation("wheel_evidence_unverified")
         specs = tuple(_RELEASE_BY_COMPONENT[owner] for owner in _COMPONENTS)
         for spec in specs:
-            result = wheel_inspector(wheelhouse, spec)
+            wheel_evidence = wheel_inspector(wheelhouse, spec)
             if (
-                not isinstance(result, WheelEvidence)
-                or result.status != "verified_metadata"
-                or result.component != spec.component
-                or result.version != spec.version
-                or result.sha256 != spec.digest
+                not isinstance(wheel_evidence, WheelEvidence)
+                or wheel_evidence.status != "verified_metadata"
+                or wheel_evidence.component != spec.component
+                or wheel_evidence.version != spec.version
+                or wheel_evidence.sha256 != spec.digest
             ):
                 return E1Observation("wheel_evidence_unverified")
-        result = smoke(wheelhouse, specs)
-        if not isinstance(result, E1Observation):
+        smoke_result = smoke(wheelhouse, specs)
+        if not isinstance(smoke_result, E1Observation):
             return E1Observation("profile_result_invalid")
-        if result.code not in (
+        if smoke_result.code not in (
             "wheelhouse_unavailable", "wheel_evidence_unverified",
             "disposable_install_failed", "disposable_probe_failed",
             "profile_result_invalid", "profile_not_qualified",
             "selected_profiles_valid",
         ):
             return E1Observation("profile_result_invalid")
-        if len(result.profiles) > len(_OWNERS):
+        if len(smoke_result.profiles) > len(_OWNERS):
             return E1Observation("profile_result_invalid")
-        for i, row in enumerate(result.profiles):
+        for i, row in enumerate(smoke_result.profiles):
             if (
                 i >= len(_OWNERS)
                 or not row.startswith(_OWNERS[i] + ":")
                 or row.partition(":")[2] not in _ALLOWED_DIAGNOSTICS
             ):
                 return E1Observation("profile_result_invalid")
-        if result.code in {"selected_profiles_valid", "profile_not_qualified"}:
-            if len(result.profiles) != len(_OWNERS):
+        if smoke_result.code in {"selected_profiles_valid", "profile_not_qualified"}:
+            if len(smoke_result.profiles) != len(_OWNERS):
                 return E1Observation("profile_result_invalid")
-            if result.code == "selected_profiles_valid" and any(
+            if smoke_result.code == "selected_profiles_valid" and any(
                 row != f"{owner}:provider.valid"
-                for row, owner in zip(result.profiles, _OWNERS)
+                for row, owner in zip(smoke_result.profiles, _OWNERS)
             ):
                 return E1Observation("profile_result_invalid")
-        elif result.profiles:
+        elif smoke_result.profiles:
             return E1Observation("profile_result_invalid")
-        return result
+        return smoke_result
     except Exception:
         return E1Observation("disposable_probe_failed")
 
