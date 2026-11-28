@@ -18,6 +18,7 @@ from pds_core.module_operations import (
     ModuleAttentionReport,
     ModuleAttentionSummary,
     ModuleOperationsNotice,
+    ModuleOperationsInvocationResult,
     ModuleOperationsProfile,
     ModuleOperationsRequest,
     ModuleOwnerActionRef,
@@ -122,7 +123,7 @@ def _synthetic_invoke(
     scope: selection.AttentionScopePreflight,
     owner: str,
     callback: Callable[[ModuleOperationsRequest], ModuleAttentionReport],
-):
+) -> ModuleOperationsInvocationResult:
     """Test-local invocation helper, NOT a Suite installed-producer adapter."""
     assert scope.scope_validated and scope.request is not None
     assert owner in scope.requested_owners
@@ -197,11 +198,15 @@ def test_three_independent_synthetic_core_callbacks_and_six_row_privacy(
     assert len(projection.modules) == 6
     assert projection.evaluated_modules == 1
     assert projection.coverage == "partial"
-    assert projection.for_module("scoreform").state == "evaluated_items"
-    assert projection.for_module("quillan").state == "evaluation_unavailable"
-    assert projection.for_module("concord").state == "provider_failed"
+    scoreform_row = projection.for_module("scoreform")
+    quillan_row = projection.for_module("quillan")
+    concord_row = projection.for_module("concord")
+    assert scoreform_row is not None and scoreform_row.state == "evaluated_items"
+    assert quillan_row is not None and quillan_row.state == "evaluation_unavailable"
+    assert concord_row is not None and concord_row.state == "provider_failed"
     for unselected in ("meridian", "vitrine", "portia"):
-        assert projection.for_module(unselected).state == "not_evaluated"
+        unknown_row = projection.for_module(unselected)
+        assert unknown_row is not None and unknown_row.state == "not_evaluated"
 
     view = filter_attention_projection(projection)
     row = next(item for item in view.rows if item.module_id == "scoreform")
@@ -278,7 +283,8 @@ def test_cross_class_summary_stays_invalid_without_private_echo(
         request=request,
         invocation_results=(result,),
     )
-    assert projection.for_module("scoreform").state == "result_invalid"
+    scoreform_row = projection.for_module("scoreform")
+    assert scoreform_row is not None and scoreform_row.state == "result_invalid"
     assert _PRIVATE not in format_attention_display(
         filter_attention_projection(projection)
     )
