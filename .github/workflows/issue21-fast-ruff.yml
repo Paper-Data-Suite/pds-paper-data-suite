@@ -57,3 +57,47 @@ jobs:
             tests/test_issue21_slice_e1_disposable_profiles.py \
             tests/test_issue21_slice_e2a_synthetic_invocation.py \
             paper_data_suite/module_attention_selection.py
+      - name: Install static-typing tools
+        run: |
+          python -m pip install \
+            "mypy>=1.15,<2" \
+            "packaging>=24,<27" \
+            "cryptography>=45,<47" \
+            "pytest>=8,<10"
+      - name: Fetch and hash official Core 0.6.7 wheel for type checks
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib
+          import urllib.request
+          from pathlib import Path
+
+          wheel = Path("/tmp/pds_core-0.6.7-py3-none-any.whl")
+          url = (
+              "https://github.com/Paper-Data-Suite/pds-core/releases/"
+              "download/v0.6.7/pds_core-0.6.7-py3-none-any.whl"
+          )
+          with urllib.request.urlopen(url, timeout=35) as handle:
+              data = handle.read(24 * 1024 * 1024 + 1)
+          expected = (
+              "f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd"
+          )
+          if len(data) > 24 * 1024 * 1024:
+              raise SystemExit("Core release wheel size bound exceeded")
+          if hashlib.sha256(data).hexdigest() != expected:
+              raise SystemExit("Core release wheel digest mismatch")
+          wheel.write_bytes(data)
+          PY
+          python -m pip install --no-deps \
+            /tmp/pds_core-0.6.7-py3-none-any.whl
+      - name: Enforce focused strict mypy
+        shell: bash
+        run: |
+          python -m mypy \
+            scripts/issue21_disposable_selected_profiles.py \
+            tests/test_issue21_slice_e2a_synthetic_invocation.py
+      - name: Exercise E2A synthetic Core scope on published 0.6.7
+        shell: bash
+        run: |
+          python -m pytest -q -ra \
+            tests/test_issue21_slice_e2a_synthetic_invocation.py
