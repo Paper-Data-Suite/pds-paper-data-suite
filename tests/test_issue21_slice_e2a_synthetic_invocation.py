@@ -17,8 +17,8 @@ from pds_core.classes import ensure_class_folder
 from pds_core.module_operations import (
     ModuleAttentionReport,
     ModuleAttentionSummary,
-    ModuleOperationsNotice,
     ModuleOperationsInvocationResult,
+    ModuleOperationsNotice,
     ModuleOperationsProfile,
     ModuleOperationsRequest,
     ModuleOwnerActionRef,
