@@ -49,3 +49,16 @@ A **venv is not an OS sandbox**: explicitly running signed-off official Python w
 Installing exact verified wheels in a new venv provides direct installed-code custody for **that disposable venv only**, not an attestation of a user's existing Suite `.venv`. Because installation intentionally uses `--no-deps`, this smoke qualifies the Core/provider **profile factory boundary** only; it is not a complete normal dependency-install / `pip check` acceptance, nor a functioning ScoreForm/Quillan/Concord attention implementation.
 
 After E1 passes, implement E2: explicitly teacher-authorized current B0 workspace/year/class revalidation, independent per-owner Core selected diagnosis and **genuine Core `invoke_module_attention`** against synthetic read-only workspaces with verified installed code and vetted category-label policy. Never run it implicitly in Teacher Home, treat all absent/unknown sources as pending, never execute `ModuleOwnerActionRef` or claim whole-Suite clearance from three owners. No merges or releases in Suite until separately authorized.
+
+## 2026-11-28 Windows acceptance receipt
+
+The teacher ran the E1 complete Windows qualification script **twice** against Suite branch commit `d3832ce6f010476680e0b326653ea39dd7ed93da`. Both runs completed with **23 passed**, Ruff **passed**, strict mypy **passed**, and exact SHA-256 verification for the three producer wheels; official Core 0.6.7 was previously verified in E0 and is independently reverifed from bytes by the E1 script before copying and installation. Each disposable smoke returned:
+
+```text
+PDS21_E1_DISPOSABLE selected_profiles_valid
+PDS21_E1_SELECTED scoreform:provider.valid
+PDS21_E1_SELECTED quillan:provider.valid
+PDS21_E1_SELECTED concord:provider.valid
+```
+
+**E1 accepted for the disposable exact-wheel *profile-factory* gate.** This is not the teacher's installed Suite environment (still Core 0.6.6 as of E0), not actual provider attention evaluation, not read-only enforcement and not live workspace authorization. The source-only qualification and the disposable installed acceptance are now both complete; the release/admission limitations above remain in force.
