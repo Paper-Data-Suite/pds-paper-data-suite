@@ -3,7 +3,8 @@
 This module does NOT acquire a provider profile, attest a release, or invoke
 attention. It must not be imported by normal teacher-home startup. A valid
 Core request is necessary but *not* proof of teacher authorization or a
-qualified installed producer. Core #249 is required before live admission.
+qualified installed producer. Core #249 is published in v0.6.7; installed
+owner-profile custody and callback approval remain separate Suite gates.
 """
 
 from __future__ import annotations
