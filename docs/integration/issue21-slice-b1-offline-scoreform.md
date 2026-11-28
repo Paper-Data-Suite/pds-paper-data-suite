@@ -61,3 +61,7 @@ This command never fetches wheels or loads producer targets. A zero exit code me
 The B1.0 metadata bridge is deliberately isolated from #20's privacy display and from the Suite package startup path. Subsequent B1 work must consume Core #249's separately released public exact-owner diagnostic, verify the actual installed-wheel provenance and exact executable profile, freshly recheck the teacher's B0 scope/consent, and invoke **Core's** `invoke_module_attention` with safe independent failure outcomes.
 
 No change has been made to #49 launch eligibility, #52 Teacher Home, the #20 label allowlist, any academic data, or any producer code.
+
+## 2026-11-28 release-status supersession — Slice E0
+
+The Core 0.6.6 pair and blocked-#249 statements **above** describe B1.0's historical source acceptance, not the current issue #21 release pin. Core [v0.6.7](https://github.com/Paper-Data-Suite/pds-core/releases/tag/v0.6.7) has been published with the scoped diagnostic. The current running script now requires **Core 0.6.7** wheel SHA-256 `f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd`, plus unchanged ScoreForm 0.13.0. [E0 release adoption and acceptance](issue21-slice-e0-core067-adoption.md) governs the current pin. Core #16's historic manifest remains 0.6.6, and no installed Core 0.6.7/ScoreForm attention callback is yet qualified by Suite.
