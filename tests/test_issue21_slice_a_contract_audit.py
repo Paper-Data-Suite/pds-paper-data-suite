@@ -1,8 +1,8 @@
 """Suite #21 Slice A: tagged-contract GREEN witnesses and explicit RED gates.
 
 This is deliberately synthetic, with no installed producer callback or private
-workspace read. The xfail marks a real Core 0.6.6 public API dependency; it
-does not qualify a workaround or an installed producer.
+workspace read. Core 0.6.7 supplies the public scoped API; when an older
+installed Core is in use the targeted API witness remains a visible XFAIL.
 """
 
 from __future__ import annotations
@@ -150,16 +150,15 @@ def test_core_v1_diagnostic_public_signature_is_not_owner_selected() -> None:
     assert "entry_point_name" not in parameters
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Core v0.6.6 has no public exact-owner scoped profile diagnosis",
-)
-def test_red_public_core_diagnostic_can_target_single_approved_owner() -> None:
-    """RED: do not replace this with broad diagnose_core_providers()."""
-    parameters = inspect.signature(
-        provider_diagnostics.diagnose_core_providers
-    ).parameters
-    assert "entry_point_name" in parameters
+def test_published_core_scoped_diagnostic_has_exact_owner_contract() -> None:
+    """Core v0.6.7 resolves #249; old 0.6.6 source cannot qualify it."""
+    scoped = getattr(provider_diagnostics, "diagnose_selected_core_provider", None)
+    if scoped is None:
+        pytest.xfail("Core v0.6.7 wheel not yet installed in test environment")
+    parameters = inspect.signature(scoped).parameters
+    assert tuple(parameters) == (
+        "provider_kind", "entry_point_name", "expected_distribution"
+    )
 
 
 def test_neutral_core_request_allows_missing_workspace_so_not_authorization() -> None:
