@@ -38,13 +38,27 @@ _SUPPORTED_OWNERS: Final[tuple[str, ...]] = (
     "scoreform", "quillan", "concord"
 )
 _REQUIRED: Final = ("core", "scoreform")
+# #16 retains its historical Core v0.6.6 acceptance manifest. Suite #21
+# deliberately adopts the NEW official v0.6.7 Core release, the first
+# published wheel containing Core #249's exact-owner diagnostic API.
+# GitHub release asset digest observed on 2026-11-28; verified local wheel
+# bytes are checked separately by the existing #16 wheel inspector.
+_CORE_067: Final[OfficialWheel] = OfficialWheel(
+    component="core",
+    repository="pds-core",
+    version="0.6.7",
+    distribution="pds-core",
+    filename="pds_core-0.6.7-py3-none-any.whl",
+    digest="f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd",
+)
 _RELEASE_BY_COMPONENT: Final[dict[str, OfficialWheel]] = {
     row.component: row for row in OFFICIAL_WHEELS
-    if row.component in ("core", *_SUPPORTED_OWNERS)
+    if row.component in _SUPPORTED_OWNERS
 }
-# Keep the B1 ScoreForm pair public to existing source tests.
+_RELEASE_BY_COMPONENT["core"] = _CORE_067
+# Keep the B1 ScoreForm pair accessible to existing source tests.
 _BY_OWNER: Final[dict[str, OfficialWheel]] = {
-    row.component: row for row in OFFICIAL_WHEELS if row.component in _REQUIRED
+    component: _RELEASE_BY_COMPONENT[component] for component in _REQUIRED
 }
 
 B1Code = Literal[
