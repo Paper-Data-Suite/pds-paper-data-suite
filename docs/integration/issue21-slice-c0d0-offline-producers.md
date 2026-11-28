@@ -68,3 +68,7 @@ There is no implicit download; missing wheel or incompatible installed package r
 ## Next stage
 
 Once the focused tests pass, C0/D0 are **source-qualified only**. The actual Slice C/D provider callbacks, real official installed-wheel and publisher evidence, privacy-reviewed category displays, synthetic read-only attention queries, and independent 3-owner Core invocation results remain unproven and blocked on Core #249 plus exact release admission.
+
+## 2026-11-28 release-status supersession — Slice E0
+
+The Core 0.6.6 pair and #249-unpublished assertions **above** are historical C0/D0 acceptance evidence. Core [v0.6.7](https://github.com/Paper-Data-Suite/pds-core/releases/tag/v0.6.7) now includes exact-owner `diagnose_selected_core_provider`. The shared #21 offline inspector has been updated to pair Quillan 0.10.6 or Concord 0.3.4 with **Core 0.6.7**, SHA-256 `f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd`; these producer pins are unchanged. [E0 release adoption and acceptance](issue21-slice-e0-core067-adoption.md) is the current gate. Official installed wheel-byte qualification, selected callback execution and privacy labels are still pending.
