@@ -12,7 +12,6 @@ import argparse
 import json
 import os
 import shutil
-import subprocess
 import tempfile
 import venv
 from collections.abc import Callable
@@ -29,10 +28,10 @@ from scripts.issue21_disposable_selected_profiles import (
     _disposable_environment,
 )
 from scripts.issue21_native_attention_acceptance import (
-    _run,
-    _snapshot,
     _SETUP,
     _SETUP_MARKER,
+    _run,
+    _snapshot,
 )
 from scripts.issue21_scoreform_offline_preflight import (
     _RELEASE_BY_COMPONENT,
