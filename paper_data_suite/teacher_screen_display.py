@@ -9,18 +9,34 @@ from __future__ import annotations
 
 import os
 import shutil
+import sys
 from typing import TextIO
 
 from pds_core._teacher_terminal import supports_teacher_ansi
 
+from paper_data_suite import windows_console_clear
+
+
+def _is_windows() -> bool:
+    return os.name == "nt"
+
 
 def clear_teacher_screen(output: TextIO) -> bool:
-    """Clear a real console; never emit escapes into redirected output.
+    """Clear an actual teacher console, not an arbitrary log/test stream.
 
-    Where VT is unavailable, scroll old contents off-screen with blank
-    lines. This is a conservative display fallback, not a terminal reset.
+    An explicitly interactive PowerShell pilot may pipe native Python
+    stdout. In that case, use its attached CONOUT$ handle directly. The
+    opt-in is never inherited from ordinary redirected Suite output.
     """
     try:
+        if (
+            output is sys.stdout
+            and _is_windows()
+            and os.environ.get("PDS_TEACHER_DIRECT_CONSOLE_CLEAR") == "1"
+        ):
+            output.flush()
+            if windows_console_clear.clear_attached_windows_console():
+                return True
         if not output.isatty() or not os.isatty(output.fileno()):
             return False
         if supports_teacher_ansi(output):
