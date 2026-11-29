@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import sys
 import zipfile
 from importlib import metadata
@@ -27,13 +28,13 @@ class StubDistribution(metadata.Distribution):
         return self._version
 
     @property
-    def entry_points(self) -> tuple[metadata.EntryPoint, ...]:
-        return self._entries
+    def entry_points(self) -> metadata.EntryPoints:
+        return metadata.EntryPoints(self._entries)
 
     def read_text(self, filename: str) -> None:
         return None
 
-    def locate_file(self, path: str | Path) -> Path:
+    def locate_file(self, path: str | os.PathLike[str]) -> Path:
         return self.root / path
 
 
