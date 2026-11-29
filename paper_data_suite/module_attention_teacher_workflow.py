@@ -143,6 +143,14 @@ def _safe_context(value: object) -> bool:
     )
 
 
+def _pause_results(input_stream: TextIO, output: TextIO) -> bool:
+    """Keep the report visible until the teacher leaves this screen."""
+    output.write("\nEnter / B / M: Teacher Home   Q: Quit Suite\nSelection: ")
+    output.flush()
+    choice = _read_selection(input_stream)
+    return choice is None or choice == "q"
+
+
 def run_manual_attention(
     *,
     input_stream: TextIO,
@@ -178,6 +186,8 @@ def run_manual_attention(
     selected = _read_selection(input_stream)
     if selected is None:
         return True
+    if selected == "q":
+        return True
     if selected == "b":
         return False
     if (
@@ -188,13 +198,17 @@ def run_manual_attention(
         return False
     class_id = context.classes[int(selected) - 1]
 
+    show_header("Attention Needed — Select Module")
     output.write(
+        f"\nClass: {class_id} ({context.year})\n"
         "\nModule:\n 1. ScoreForm\n 2. Quillan\n 3. Concord\n"
         " 4. All three\n B. Cancel\nSelection: "
     )
     output.flush()
     owner_choice = _read_selection(input_stream)
     if owner_choice is None:
+        return True
+    if owner_choice == "q":
         return True
     if owner_choice == "b":
         return False
@@ -210,6 +224,7 @@ def run_manual_attention(
         else _LABELS[int(owner_choice) - 1]
     )
 
+    show_header("Attention Needed — Confirm")
     output.write(
         f"\nReview: {context.year} / {class_id} / {labels}\n"
         "This will read the selected classroom's module records.\n"
@@ -218,6 +233,8 @@ def run_manual_attention(
     output.flush()
     confirmed = _read_selection(input_stream)
     if confirmed is None:
+        return True
+    if confirmed == "q":
         return True
     if confirmed != "e":
         output.write("Cancelled. No attention evaluation started.\n")
@@ -231,13 +248,14 @@ def run_manual_attention(
             raise ValueError("invalid attention run")
     except Exception:
         result = AttentionRun("unavailable")
+    show_header("Attention Needed — Results")
     if result.display is None:
         output.write(
             "Attention evaluation unavailable or installation unqualified.\n"
             "Check the official Core and module installation; "
             "no empty/clear result is implied.\n"
         )
-        return False
+        return _pause_results(input_stream, output)
     try:
         safe_text = format_attention_display(result.display)
     except Exception:
@@ -245,11 +263,11 @@ def run_manual_attention(
             "Attention results could not be displayed safely. "
             "No clear status is implied.\n"
         )
-        return False
+        return _pause_results(input_stream, output)
     output.write("\n" + safe_text + "\n")
     if result.code != "selected_evaluated":
         output.write(
             "Evaluation was partial. Unavailable modules have "
             "not been cleared.\n"
         )
-    return False
+    return _pause_results(input_stream, output)
