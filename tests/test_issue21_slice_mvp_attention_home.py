@@ -176,6 +176,72 @@ def test_partial_unavailable_is_not_presented_as_no_work(
     assert "Evaluation was partial" in text
 
 
+def test_partial_released_providers_give_safe_actionable_reasons(
+    tmp_path: Path,
+) -> None:
+    result = workflow.AttentionRun(
+        "selected_partial",
+        _display(("concord",)),
+        (
+            ("scoreform", "evaluation_unavailable"),
+            ("quillan", "provider_failed"),
+            ("concord", "evaluated"),
+        ),
+    )
+    text, calls, _ = _run(tmp_path, "1\n4\ne\n\n", result=result)
+    assert len(calls) == 1
+    assert "Coverage: 1/6 modules evaluated (partial)" in text
+    assert "Selected-module details:" in text
+    assert "ScoreForm: provider could not evaluate this class" in text
+    assert "Quillan: provider failed during evaluation" in text
+    assert "status remains unknown" in text
+    assert "Concord: evaluated" not in text
+    assert "Concord: Evaluated: no items reported" in text
+
+
+def test_provider_codes_are_allowlisted_not_echoed(
+    tmp_path: Path,
+) -> None:
+    result = workflow.AttentionRun(
+        "selected_partial",
+        _display(()),
+        (
+            ("scoreform", "PRIVATE_STUDENT_NAME"),
+            ("private_name", "provider_failed"),
+            ("quillan", "custody_unqualified"),
+            ("quillan", "provider_failed"),
+        ),
+    )
+    text, _, _ = _run(tmp_path, "1\n4\ne\n\n", result=result)
+    assert "PRIVATE_STUDENT_NAME" not in text
+    assert "private_name" not in text
+    assert "Quillan: installed release not verified" in text
+    assert "Quillan: provider failed" not in text
+    assert "ScoreForm: installed" not in text
+
+
+@pytest.mark.parametrize(
+    ("code", "expected"),
+    [
+        ("metadata_unqualified", "registration not qualified"),
+        ("diagnosis_unqualified", "provider failed compatibility checks"),
+        ("capability_absent", "provider has no attention capability"),
+        ("scope_changed", "selected classroom context changed"),
+        ("result_invalid", "provider returned an invalid result"),
+        ("evaluated_partial", "provider reported incomplete evaluation"),
+    ],
+)
+def test_owner_failures_get_fixed_nonprivate_explanations(
+    tmp_path: Path, code: str, expected: str,
+) -> None:
+    result = workflow.AttentionRun(
+        "selected_partial", _display(()), (("scoreform", code),)
+    )
+    text, _, _ = _run(tmp_path, "1\n1\ne\n\n", result=result)
+    assert "ScoreForm: " + expected in text
+    assert "status remains unknown" in text
+
+
 def test_unavailable_installation_has_actionable_status_not_empty(
     tmp_path: Path,
 ) -> None:
