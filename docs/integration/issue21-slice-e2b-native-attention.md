@@ -62,3 +62,23 @@ PDS21_E2B_OWNER concord:provider.valid:module_operations.evaluated
 These are **real published provider callbacks** on empty synthetic owner work collections and a Core-created synthetic school year/class, with no before/after synthetic workspace path or file-content changes detected. The negative tests and parent receipt parser distinguish partial/unavailable results rather than counting them as all-clear. This is **Linux E2B baseline acceptance**; it is not a real teacher-workspace trial, verified absence of transient writes, proof of safety outside the synthetic workspace subtree, full attention-code/category coverage, pinned transitive dependency hashes or **Windows E2B qualification**. Do not upgrade this limited result to live teacher authorization.
 
 Physical Windows E2B remains the next acceptance gate, using the existing verified wheelhouse and the identical explicit two-opt-in script. If Windows fails, preserve the exact fixed result codes and inspect only the relevant synthetic/native source; never expose real teacher workspace data.
+
+## 2026-11-29 Windows physical acceptance receipt
+
+Owner ran the exact four-wheel, dual-opt-in E2B Windows script against Suite branch `81ee9508fc7f70177e8d07801152c2d1446e5bc7`. Results:
+
+- **29 pytest passed**, **1 skipped** (Windows host does not permit the synthetic directory-symlink fixture).
+- Ruff **all checks passed**.
+- Strict mypy **success: no issues found in 2 source files**.
+- Official Core **0.6.7**, ScoreForm **0.13.0**, Quillan **0.10.6**, Concord **0.3.4** wheel SHA-256 checks all **VERIFIED**.
+- Actual dependency-complete disposable native callback smoke **PASS**:
+
+```text
+PDS21_E2B_DISPOSABLE native_evaluated_read_only
+PDS21_E2B_OWNER scoreform:provider.valid:module_operations.evaluated
+PDS21_E2B_OWNER quillan:provider.valid:module_operations.evaluated
+PDS21_E2B_OWNER concord:provider.valid:module_operations.evaluated
+SUITE #21 E2B WINDOWS QUALIFIED.
+```
+
+**E2B accepted on Windows and Ubuntu** for real released baseline callbacks with an unmodified *synthetic* fixture. This does **not** yet prove clean installed live Suite-wheel custody, teacher authorization, read-only semantics on populated work, lack of transient/outside-root writes, or approved non-generic source labels. Do not enable Teacher Home startup evaluation, perform owner action dispatch, or merge/release based on E2B alone.
