@@ -116,3 +116,65 @@ jobs:
             tests/test_issue21_slice_e2a_synthetic_invocation.py \
             tests/test_issue21_slice_e2b_native_attention.py \
             tests/test_issue21_slice_e3a_installed_custody.py
+      - name: Download and SHA-verify exact official producer wheels
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib
+          import urllib.request
+          from pathlib import Path
+
+          wheelhouse = Path("/tmp")
+          pins = (
+              (
+                  "pds-scoreform", "0.13.0",
+                  "scoreform-0.13.0-py3-none-any.whl",
+                  "4a4d158fda6e899f1835f3312ca8291622e2b1c7da219b349adf5e88b9b7c9b7",
+              ),
+              (
+                  "pds-quillan", "0.10.6",
+                  "quillan-0.10.6-py3-none-any.whl",
+                  "7dbe975c969e60cfda9a8489154450f95c4dc58a8d75afcfad92e7a3c026afbb",
+              ),
+              (
+                  "pds-concord", "0.3.4",
+                  "pds_concord-0.3.4-py3-none-any.whl",
+                  "35fbebf4338420c83047f0cb4a09d06b22bb493abf4d67e6082e59ae4fc35b23",
+              ),
+          )
+          for repository, version, filename, digest in pins:
+              url = (
+                  "https://github.com/Paper-Data-Suite/"
+                  f"{repository}/releases/download/v{version}/{filename}"
+              )
+              with urllib.request.urlopen(url, timeout=35) as response:
+                  data = response.read(48 * 1024 * 1024 + 1)
+              if len(data) > 48 * 1024 * 1024:
+                  raise SystemExit("Published wheel exceeds input limit")
+              if hashlib.sha256(data).hexdigest() != digest:
+                  raise SystemExit("Published wheel SHA mismatch")
+              (wheelhouse / filename).write_bytes(data)
+          PY
+      - name: Install exact owner wheels without invoking optional callbacks
+        shell: bash
+        run: |
+          python -m pip install --no-deps --no-index \
+            /tmp/scoreform-0.13.0-py3-none-any.whl \
+            /tmp/quillan-0.10.6-py3-none-any.whl \
+            /tmp/pds_concord-0.3.4-py3-none-any.whl
+      - name: E3A verify actual installed source bytes for each owner
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          from paper_data_suite.module_attention_installed_custody import (
+              inspect_installed_owner,
+          )
+
+          for owner in ("scoreform", "quillan", "concord"):
+              receipt = inspect_installed_owner(Path("/tmp"), owner)
+              if receipt.code != "installed_payload_matched":
+                  raise SystemExit(f"E3A installed payload refused: {owner}: {receipt.code}")
+              print(f"PDS21_E3A_CUSTODY {owner}:installed_payload_matched")
+          PY
