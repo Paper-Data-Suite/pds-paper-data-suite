@@ -101,7 +101,7 @@ class AttentionConsentSession:
                 return ConsentPreview("already_consumed")
             try:
                 now = self._clock()
-                if not math.isfinite(now) or now > self._expires:
+                if not math.isfinite(now) or now >= self._expires:
                     return ConsentPreview("confirmation_expired")
             except Exception:
                 return ConsentPreview("confirmation_expired")
@@ -129,7 +129,7 @@ class AttentionConsentSession:
             self._consumed = True
             try:
                 now = self._clock()
-                if not math.isfinite(now) or now > self._expires:
+                if not math.isfinite(now) or now >= self._expires:
                     return ConsentObservation("confirmation_expired")
             except Exception:
                 return ConsentObservation("confirmation_expired")
@@ -138,7 +138,9 @@ class AttentionConsentSession:
                 self._code
             ):
                 return ConsentObservation("confirmation_required")
-            if not secrets.compare_digest(entered_code, self._code):
+            if not entered_code.isascii() or not secrets.compare_digest(
+                entered_code, self._code
+            ):
                 return ConsentObservation("confirmation_rejected")
 
             if (
@@ -187,7 +189,7 @@ def begin_attention_consent(
 ) -> AttentionConsentSession | None:
     """Read-only B0 preflight; refuse rather than mint on invalid selection."""
     if (
-        type(workspace_root) is not Path
+        not isinstance(workspace_root, Path)
         or type(active_school_year) is not str
         or type(class_id) is not str
         or not class_id
@@ -219,7 +221,7 @@ def begin_attention_consent(
             or starting.request.active_school_year != active_school_year
             or starting.request.class_id != class_id
             or starting.requested_owners != requested_owners
-            or not isinstance(now, float | int)
+            or type(now) not in (float, int)
             or not math.isfinite(now)
             or type(challenge) is not str
             or len(challenge) != _CHALLENGE_BYTES * 2
