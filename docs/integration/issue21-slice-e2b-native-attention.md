@@ -47,3 +47,18 @@ A missing dependency, unavailable source, partial notice, invalid owner, provide
 A virtual environment is **not an OS sandbox**. Although the child has no inherited teacher workspace hints, installed Python can exercise the host OS user's permissions and discover other accessible paths. Execute only with trusted official release wheels and on a test host appropriate for this acceptance. The filesystem snapshot detects changes **inside the synthetic workspace tree**, not arbitrary writes elsewhere on the computer, and does not establish distributed read-only guarantees.
 
 Even a successful E2B remains **disposable synthetic native callback evidence**, not a live teacher-workspace integration, full privacy-reviewed category vocabulary, installed byte custody of the live Suite interpreter, or permission for generic Teacher Home startup evaluation. Suite E3 must separately implement explicit user consent and fresh B0 scope revalidation **in the running Suite process**, verify actual installed wheel provenance, isolate independent owner states and preserve the generic privacy label until exact owner/code review. No owner action may be executed by dashboard evaluation. No Suite issue #21 merge or release is authorized by E2B alone.
+
+## 2026-11-28 Linux native qualification receipt
+
+The branch's [E2B native GitHub Actions run 46207657230](https://github.com/Paper-Data-Suite/pds-paper-data-suite/actions/runs/46207657230) **passed** on Ubuntu/Python 3.11 after [source Ruff/mypy/37 negative tests run 46207600071](https://github.com/Paper-Data-Suite/pds-paper-data-suite/actions/runs/46207600071) passed. The native workflow downloaded and SHA-verified all **four** official wheel assets, installed published Core 0.6.7 in the runner for static acceptance, and invoked the explicit E2B disposable dependency-complete test. Exact bounded native output:
+
+```text
+PDS21_E2B_DISPOSABLE native_evaluated_read_only
+PDS21_E2B_OWNER scoreform:provider.valid:module_operations.evaluated
+PDS21_E2B_OWNER quillan:provider.valid:module_operations.evaluated
+PDS21_E2B_OWNER concord:provider.valid:module_operations.evaluated
+```
+
+These are **real published provider callbacks** on empty synthetic owner work collections and a Core-created synthetic school year/class, with no before/after synthetic workspace path or file-content changes detected. The negative tests and parent receipt parser distinguish partial/unavailable results rather than counting them as all-clear. This is **Linux E2B baseline acceptance**; it is not a real teacher-workspace trial, verified absence of transient writes, proof of safety outside the synthetic workspace subtree, full attention-code/category coverage, pinned transitive dependency hashes or **Windows E2B qualification**. Do not upgrade this limited result to live teacher authorization.
+
+Physical Windows E2B remains the next acceptance gate, using the existing verified wheelhouse and the identical explicit two-opt-in script. If Windows fails, preserve the exact fixed result codes and inspect only the relevant synthetic/native source; never expose real teacher workspace data.
