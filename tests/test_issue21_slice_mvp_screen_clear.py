@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 from io import StringIO
 
 import pytest
@@ -30,7 +31,7 @@ def test_enabled_terminal_vt_clears_with_ansi_before_header(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     out = Console()
-    monkeypatch.setattr(screen.os, "isatty", lambda fd: fd == 42)
+    monkeypatch.setattr(os, "isatty", lambda fd: fd == 42)
     monkeypatch.setattr(screen, "supports_teacher_ansi", lambda _: True)
     header = teacher_home._Header(
         probe=lambda: CoreTeacherContractObservation(
@@ -46,10 +47,10 @@ def test_terminal_without_vt_gets_safe_scroll_clear(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     out = Console()
-    monkeypatch.setattr(screen.os, "isatty", lambda fd: fd == 42)
+    monkeypatch.setattr(os, "isatty", lambda fd: fd == 42)
     monkeypatch.setattr(screen, "supports_teacher_ansi", lambda _: False)
     monkeypatch.setattr(
-        screen.shutil, "get_terminal_size",
+        shutil, "get_terminal_size",
         lambda fallback: os.terminal_size((80, 28)),
     )
     assert screen.clear_teacher_screen(out)
@@ -61,7 +62,7 @@ def test_redirected_output_never_clears(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     out = Console(terminal=False)
-    monkeypatch.setattr(screen.os, "isatty", lambda fd: fd == 42)
+    monkeypatch.setattr(os, "isatty", lambda fd: fd == 42)
     monkeypatch.setattr(screen, "supports_teacher_ansi", lambda _: True)
     assert not screen.clear_teacher_screen(out)
     assert out.getvalue() == ""
@@ -71,7 +72,7 @@ def test_misleading_tty_fileno_without_real_console_never_clears(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     out = Console()
-    monkeypatch.setattr(screen.os, "isatty", lambda fd: False)
+    monkeypatch.setattr(os, "isatty", lambda fd: False)
     monkeypatch.setattr(screen, "supports_teacher_ansi", lambda _: True)
     assert not screen.clear_teacher_screen(out)
     assert out.getvalue() == ""
