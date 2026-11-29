@@ -9,6 +9,9 @@ on:
       - "tests/test_issue21_slice_e3b_explicit_evaluation.py"
       - "scripts/issue21_e3b_disposable_acceptance.py"
       - "tests/test_issue21_slice_e3b_disposable_acceptance.py"
+      - "paper_data_suite/module_attention_teacher_workflow.py"
+      - "paper_data_suite/teacher_home.py"
+      - "tests/test_issue21_slice_mvp_attention_home.py"
       - ".github/workflows/issue21-e3b-native-explicit.yml"
   workflow_dispatch:
 
@@ -174,3 +177,77 @@ jobs:
             --wheelhouse "$PDS21_E3B_WHEELHOUSE" \
             --allow-index-dependencies \
             --run-selected-attention
+      - name: Exercise actual Teacher Home option 10 against released native callbacks
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import tempfile
+          from datetime import datetime, timezone
+          from io import StringIO
+          from pathlib import Path
+
+          from pds_core.classes import ensure_class_folder
+          from pds_core.routes import module_work_collection_dir
+          from pds_core.school_years import open_school_year
+          from pds_core.workspace import ensure_workspace_root
+
+          from paper_data_suite.applications import ApplicationInventory
+          from paper_data_suite.teacher_experience_contracts import (
+              CoreTeacherContractObservation,
+          )
+          from paper_data_suite.teacher_home import run_teacher_home
+          from scripts.issue21_native_attention_acceptance import _snapshot
+
+          class Terminal(StringIO):
+              def isatty(self):
+                  return True
+
+          with tempfile.TemporaryDirectory(prefix="issue21_mvp_home_") as temp:
+              root = Path(temp) / "workspace"
+              ensure_workspace_root(root)
+              open_school_year(
+                  root, "2026-2027",
+                  opened_at=datetime(2026, 9, 8, tzinfo=timezone.utc),
+              )
+              ensure_class_folder(root, "class_a")
+              for owner in ("scoreform", "quillan", "concord"):
+                  module_work_collection_dir(
+                      root, "class_a", owner
+                  ).mkdir(parents=True, exist_ok=True)
+              (root / "fictional_canary.txt").write_bytes(b"PRIVATE_FAKE_DATA")
+              os.environ["PDS_WORKSPACE_ROOT"] = str(root)
+              os.environ["PDS_ATTENTION_WHEELHOUSE"] = os.environ[
+                  "PDS21_E3B_WHEELHOUSE"
+              ]
+              before = _snapshot(root)
+              output = Terminal()
+              result = run_teacher_home(
+                  input_stream=Terminal("10\n1\n4\ne\nq\n"),
+                  output=output,
+                  collect_inventory=lambda: ApplicationInventory(()),
+                  launch=lambda _: 0,
+                  doctor=lambda: 0,
+                  show_help=lambda: None,
+                  recent=lambda: (),
+                  observe_contract=lambda: CoreTeacherContractObservation(
+                      False, frozenset(), False, False
+                  ),
+              )
+              text = output.getvalue()
+              if result != 0:
+                  raise SystemExit("Teacher Home MVP returned nonzero")
+              if (
+                  "Manual class review" not in text
+                  or "Coverage: 3/6 modules evaluated (partial)" not in text
+                  or "ScoreForm: Evaluated:" not in text
+                  or "Quillan: Evaluated:" not in text
+                  or "Concord: Evaluated:" not in text
+              ):
+                  raise SystemExit("Teacher Home MVP view not qualified")
+              if "PRIVATE_FAKE_DATA" in text or str(root) in text:
+                  raise SystemExit("Teacher Home MVP leaked synthetic source")
+              if _snapshot(root) != before:
+                  raise SystemExit("Teacher Home MVP mutated synthetic workspace")
+              print("PDS21_MVP_HOME manual_selected_attention_qualified")
+          PY
