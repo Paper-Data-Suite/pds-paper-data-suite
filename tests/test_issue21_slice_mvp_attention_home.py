@@ -95,7 +95,7 @@ def _run(
 def test_class_and_single_owner_confirmed_produces_useful_six_row_view(
     tmp_path: Path,
 ) -> None:
-    text, calls, quit_home = _run(tmp_path, "1\n1\ne\n")
+    text, calls, quit_home = _run(tmp_path, "1\n1\ne\n\n")
     assert not quit_home
     assert len(calls) == 1
     assert calls[0] == (tmp_path.resolve(), "2026-2027", "english_12", ("scoreform",))
@@ -107,10 +107,41 @@ def test_class_and_single_owner_confirmed_produces_useful_six_row_view(
     assert "no actions executed" in text
 
 
+def test_report_remains_visible_until_explicit_navigation(
+    tmp_path: Path,
+) -> None:
+    view, calls, exit_requested = _run(tmp_path, "1\n1\ne\nq\n")
+    assert len(calls) == 1
+    assert exit_requested
+    assert "Attention Needed — Results" in view
+    assert "Coverage: 1/6 modules evaluated" in view
+    assert "Enter / B / M: Teacher Home   Q: Quit Suite" in view
+    assert view.index("Coverage:") < view.index("Q: Quit Suite")
+
+
+def test_enter_after_results_returns_to_home(
+    tmp_path: Path,
+) -> None:
+    _, calls, exit_requested = _run(tmp_path, "1\n1\ne\n\n")
+    assert len(calls) == 1
+    assert not exit_requested
+
+
+def test_attention_stages_have_separate_screen_headers(
+    tmp_path: Path,
+) -> None:
+    view, _, _ = _run(tmp_path, "1\n4\ne\n\n")
+    assert view.index("Attention Needed") < view.index(
+        "Attention Needed — Select Module"
+    ) < view.index("Attention Needed — Confirm") < view.index(
+        "Attention Needed — Results"
+    )
+
+
 def test_all_three_are_selected_once_not_six(
     tmp_path: Path,
 ) -> None:
-    text, calls, _ = _run(tmp_path, "2\n4\ne\n")
+    text, calls, _ = _run(tmp_path, "2\n4\ne\n\n")
     assert len(calls) == 1
     assert calls[0][2:] == ("english_10", ("scoreform", "quillan", "concord"))
     assert "Coverage: 3/6 modules evaluated (partial)" in text
@@ -137,7 +168,7 @@ def test_partial_unavailable_is_not_presented_as_no_work(
     tmp_path: Path,
 ) -> None:
     text, calls, _ = _run(
-        tmp_path, "1\n2\ne\n",
+        tmp_path, "1\n2\ne\n\n",
         result=workflow.AttentionRun("selected_partial", _display(())),
     )
     assert len(calls) == 1
@@ -149,7 +180,7 @@ def test_unavailable_installation_has_actionable_status_not_empty(
     tmp_path: Path,
 ) -> None:
     text, calls, _ = _run(
-        tmp_path, "1\n4\ne\n", result=workflow.AttentionRun("scope_refused")
+        tmp_path, "1\n4\ne\n\n", result=workflow.AttentionRun("scope_refused")
     )
     assert len(calls) == 1
     assert "installation unqualified" in text
@@ -169,7 +200,7 @@ def test_bad_renderer_does_not_show_raw_private_exception(
         raise RuntimeError("PRIVATE_STUDENT_NAME")
 
     workflow.run_manual_attention(
-        input_stream=TTY("1\n1\ne\n"),
+        input_stream=TTY("1\n1\ne\n\n"),
         output=output,
         show_header=lambda name: _header(output, name),
         read_context=lambda: _context(tmp_path),
