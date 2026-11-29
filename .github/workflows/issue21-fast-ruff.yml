@@ -17,6 +17,7 @@ on:
       - "paper_data_suite/module_attention_teacher_workflow.py"
       - "paper_data_suite/teacher_home.py"
       - "paper_data_suite/teacher_screen_display.py"
+      - "paper_data_suite/windows_console_clear.py"
       - "tests/test_issue52_teacher_home.py"
       - ".github/workflows/issue21-fast-ruff.yml"
   workflow_dispatch:
@@ -74,6 +75,8 @@ jobs:
             tests/test_issue52_teacher_home.py \
             tests/test_issue52_teacher_home_journeys.py \
             paper_data_suite/teacher_screen_display.py \
+            paper_data_suite/windows_console_clear.py \
+            scripts/issue21_screen_clear_probe.py \
             tests/test_issue21_slice_mvp_screen_clear.py
       - name: Enforce clean Ruff result
         shell: bash
@@ -112,6 +115,8 @@ jobs:
             tests/test_issue52_teacher_home.py \
             tests/test_issue52_teacher_home_journeys.py \
             paper_data_suite/teacher_screen_display.py \
+            paper_data_suite/windows_console_clear.py \
+            scripts/issue21_screen_clear_probe.py \
             tests/test_issue21_slice_mvp_screen_clear.py
       - name: Install static-typing tools
         run: |
@@ -172,6 +177,8 @@ jobs:
             tests/test_issue21_slice_mvp_attention_home.py \
             paper_data_suite/teacher_home.py \
             paper_data_suite/teacher_screen_display.py \
+            paper_data_suite/windows_console_clear.py \
+            scripts/issue21_screen_clear_probe.py \
             tests/test_issue21_slice_mvp_screen_clear.py
       - name: Exercise E2A synthetic Core scope on published 0.6.7
         shell: bash
