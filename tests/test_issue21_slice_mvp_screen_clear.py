@@ -11,6 +11,7 @@ import pytest
 
 from paper_data_suite import teacher_home
 from paper_data_suite import teacher_screen_display as screen
+from paper_data_suite import windows_console_clear
 from paper_data_suite.teacher_experience_contracts import (
     CoreTeacherContractObservation,
 )
@@ -122,7 +123,7 @@ def test_opted_in_powershell_pipe_clears_attached_console(
     monkeypatch.setattr(screen, "sys", SimpleNamespace(stdout=piped))
     monkeypatch.setattr(screen, "_is_windows", lambda: True)
     monkeypatch.setattr(
-        screen.windows_console_clear,
+        windows_console_clear,
         "clear_attached_windows_console",
         clear_direct,
     )
@@ -144,7 +145,7 @@ def test_direct_console_requires_explicit_pilot_opt_in(
         raise AssertionError("No direct console write without opt-in")
 
     monkeypatch.setattr(
-        screen.windows_console_clear, "clear_attached_windows_console",
+        windows_console_clear, "clear_attached_windows_console",
         forbidden,
     )
     assert not screen.clear_teacher_screen(piped)
@@ -164,7 +165,7 @@ def test_direct_clear_does_not_target_arbitrary_redirected_stream(
         raise AssertionError("Only selected stdout may clear attached console")
 
     monkeypatch.setattr(
-        screen.windows_console_clear, "clear_attached_windows_console",
+        windows_console_clear, "clear_attached_windows_console",
         forbidden,
     )
     assert not screen.clear_teacher_screen(redirected)
@@ -179,7 +180,7 @@ def test_unavailable_attached_console_refuses_without_ansi_leak(
     monkeypatch.setattr(screen, "_is_windows", lambda: True)
     monkeypatch.setenv("PDS_TEACHER_DIRECT_CONSOLE_CLEAR", "1")
     monkeypatch.setattr(
-        screen.windows_console_clear,
+        windows_console_clear,
         "clear_attached_windows_console",
         lambda: False,
     )
