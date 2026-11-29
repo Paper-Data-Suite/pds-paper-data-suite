@@ -120,7 +120,7 @@ def _payload_matches(
     package: str,
 ) -> bool:
     try:
-        base = Path(distribution.locate_file(""))
+        base = Path(str(distribution.locate_file("")))
         if (
             not base.is_dir()
             or _link_like(base)
@@ -149,7 +149,7 @@ def _payload_matches(
                     return False
                 if name.endswith(".dist-info/RECORD"):
                     continue
-                target = Path(distribution.locate_file(name))
+                target = Path(str(distribution.locate_file(name)))
                 if not target.is_file() or _link_like(target):
                     return False
                 if os.path.commonpath([str(base), str(target)]) != str(base):
