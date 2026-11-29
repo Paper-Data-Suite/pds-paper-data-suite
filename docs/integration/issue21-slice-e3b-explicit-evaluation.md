@@ -72,3 +72,19 @@ Each command must return exit code 0. Windows symlink-fixture skips in older tes
 A virtual environment is **not an OS sandbox**. Python producers may access paths outside the inspected synthetic workspace; content hashes cannot prove absence of transient writes. PyPI binary dependencies are resolved but **not per-wheel SHA pinned** in E3B. In-process inspection cannot prove race-free future loads or already-cached imported modules. Empty synthetic owner collections do not exercise populated assignment/scanning workflows, partial data, or every real attention code/label.
 
 **Do not enable live Teacher Home attention or upgrade the live teacher Suite environment implicitly.** The next **E3C** production-boundary deliverable must capture an actual teacher session gesture with a concrete current scope, qualify the Suite/producer installation, determine whether to use a more confined read-only worker for live data, and independently review source-specific labels and populated-work behavior. No automatic owner action dispatch, publishing, or global clearance. No merge/release.
+
+## 2026-11-29 physical Windows E3B acceptance — supersedes pending notice
+
+Owner executed source + disposable native E3B against commit `1827f37b167477a2cebe6132430e1c11d09a5060`, from a terminal that initially showed the Concord virtual-environment prompt (the script explicitly changed its current directory to the Suite checkout, but `python` itself was inherited from the activated environment). **33 source tests passed**, Ruff all checks passed, strict mypy zero issues in 4 files. The self-contained E3B runner verified the four official release wheel bytes and used a new disposable environment with released Core 0.6.7 and all three owner wheels. It returned:
+
+```text
+PDS21_E3B_DISPOSABLE selected_evaluated_synthetic
+PDS21_E3B_OWNER scoreform:evaluated
+PDS21_E3B_OWNER quillan:evaluated
+PDS21_E3B_OWNER concord:evaluated
+SUITE #21 E3B WINDOWS QUALIFIED.
+```
+
+**E3B Windows synthetic native acceptance PASS.** It does **not** prove the installed contents of the user's currently active Suite virtual environment, and the source-test interpreter should not be assumed to be Suite's `.venv` merely because PowerShell's working directory was changed. Future Windows handoffs explicitly address the Suite venv's Python executable by full path. No real workspace evaluation, E3C authenticated teacher consent or production permission is claimed.
+
+[E3C1 scope-bound one-shot consent preview](issue21-slice-e3c1-session-consent.md) is the next separately qualified source gate, with no real provider invocation or live teacher UI wiring.
