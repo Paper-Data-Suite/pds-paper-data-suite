@@ -70,7 +70,7 @@ def run_synthetic_worker(view: SyntheticView) -> WorkerObservation:
             home = root / "home"
             home.mkdir()
             completed = subprocess.run(
-                [str(executable), "-I", "-B", str(_WORKER)],
+                [str(executable), "-I", "-S", "-B", str(_WORKER)],
                 cwd=root,
                 env=_worker_environment(home),
                 input=frame,
