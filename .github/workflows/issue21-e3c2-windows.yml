@@ -11,6 +11,10 @@ on:
       - "tests/test_issue21_slice_e3c2_synthetic_worker.py"
       - "scripts/issue21_mvp_synthetic_pilot.ps1"
       - "scripts/issue21_mvp_optin_workspace_pilot.ps1"
+      - "paper_data_suite/teacher_home.py"
+      - "paper_data_suite/teacher_screen_display.py"
+      - "paper_data_suite/module_attention_teacher_workflow.py"
+      - "tests/test_issue21_slice_mvp_screen_clear.py"
       - ".github/workflows/issue21-e3c2-windows.yml"
   workflow_dispatch:
 
@@ -61,6 +65,22 @@ jobs:
         run: |
           python -m pytest -q -ra `
             tests/test_issue21_slice_e3c2_synthetic_worker.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify Core 0.6.7 and Windows teacher screen navigation regression
+        shell: pwsh
+        run: |
+          $dest = Join-Path $env:RUNNER_TEMP "pds_core-0.6.7-py3-none-any.whl"
+          $url = "https://github.com/Paper-Data-Suite/pds-core/releases/download/v0.6.7/pds_core-0.6.7-py3-none-any.whl"
+          Invoke-WebRequest -Uri $url -OutFile $dest
+          $sha = (Get-FileHash -LiteralPath $dest -Algorithm SHA256).Hash
+          if ($sha -ine "f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd") {
+              throw "Official Core SHA-256 mismatch."
+          }
+          python -m pip install --no-deps $dest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip install "packaging>=24,<27" "cryptography>=45,<47"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pytest -q -ra tests/test_issue21_slice_mvp_screen_clear.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Parse Windows MVP pilot script without executing any pilot
         shell: pwsh
