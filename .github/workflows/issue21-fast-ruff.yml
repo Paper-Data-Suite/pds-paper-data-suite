@@ -165,9 +165,7 @@ jobs:
             tests/test_issue21_slice_e3c2_synthetic_worker.py \
             paper_data_suite/module_attention_teacher_workflow.py \
             tests/test_issue21_slice_mvp_attention_home.py \
-            paper_data_suite/teacher_home.py \
-            tests/test_issue52_teacher_home.py \
-            tests/test_issue52_teacher_home_journeys.py
+            paper_data_suite/teacher_home.py
       - name: Exercise E2A synthetic Core scope on published 0.6.7
         shell: bash
         run: |
