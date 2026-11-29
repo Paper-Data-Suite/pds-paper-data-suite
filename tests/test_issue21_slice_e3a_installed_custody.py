@@ -7,7 +7,6 @@ import sys
 import zipfile
 from importlib import metadata
 from pathlib import Path
-from typing import Any
 
 import pytest
 
