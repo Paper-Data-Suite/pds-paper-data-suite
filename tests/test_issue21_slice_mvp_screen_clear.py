@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import shutil
 from io import StringIO
+from types import SimpleNamespace
 
 import pytest
 
@@ -105,3 +106,82 @@ def test_header_reprints_only_after_screen_clearing(
     header.print("Attention Needed", output=out)
     assert attempts == ["clear", "clear"]
     assert out.getvalue().count("Paper Data Suite") == 2
+
+
+def test_opted_in_powershell_pipe_clears_attached_console(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """PowerShell can pipe Python stdout even while the user has a console."""
+    piped = Console(terminal=False)
+    attempts: list[str] = []
+
+    def clear_direct() -> bool:
+        attempts.append("attached_console")
+        return True
+
+    monkeypatch.setattr(screen, "sys", SimpleNamespace(stdout=piped))
+    monkeypatch.setattr(screen, "_is_windows", lambda: True)
+    monkeypatch.setattr(
+        screen.windows_console_clear,
+        "clear_attached_windows_console",
+        clear_direct,
+    )
+    monkeypatch.setenv("PDS_TEACHER_DIRECT_CONSOLE_CLEAR", "1")
+    assert screen.clear_teacher_screen(piped)
+    assert attempts == ["attached_console"]
+    assert piped.getvalue() == ""
+
+
+def test_direct_console_requires_explicit_pilot_opt_in(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    piped = Console(terminal=False)
+    monkeypatch.setattr(screen, "sys", SimpleNamespace(stdout=piped))
+    monkeypatch.setattr(screen, "_is_windows", lambda: True)
+    monkeypatch.delenv("PDS_TEACHER_DIRECT_CONSOLE_CLEAR", raising=False)
+
+    def forbidden() -> bool:
+        raise AssertionError("No direct console write without opt-in")
+
+    monkeypatch.setattr(
+        screen.windows_console_clear, "clear_attached_windows_console",
+        forbidden,
+    )
+    assert not screen.clear_teacher_screen(piped)
+    assert piped.getvalue() == ""
+
+
+def test_direct_clear_does_not_target_arbitrary_redirected_stream(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    active = Console(terminal=False)
+    redirected = Console(terminal=False)
+    monkeypatch.setattr(screen, "sys", SimpleNamespace(stdout=active))
+    monkeypatch.setattr(screen, "_is_windows", lambda: True)
+    monkeypatch.setenv("PDS_TEACHER_DIRECT_CONSOLE_CLEAR", "1")
+
+    def forbidden() -> bool:
+        raise AssertionError("Only selected stdout may clear attached console")
+
+    monkeypatch.setattr(
+        screen.windows_console_clear, "clear_attached_windows_console",
+        forbidden,
+    )
+    assert not screen.clear_teacher_screen(redirected)
+    assert redirected.getvalue() == ""
+
+
+def test_unavailable_attached_console_refuses_without_ansi_leak(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    piped = Console(terminal=False)
+    monkeypatch.setattr(screen, "sys", SimpleNamespace(stdout=piped))
+    monkeypatch.setattr(screen, "_is_windows", lambda: True)
+    monkeypatch.setenv("PDS_TEACHER_DIRECT_CONSOLE_CLEAR", "1")
+    monkeypatch.setattr(
+        screen.windows_console_clear,
+        "clear_attached_windows_console",
+        lambda: False,
+    )
+    assert not screen.clear_teacher_screen(piped)
+    assert piped.getvalue() == ""
