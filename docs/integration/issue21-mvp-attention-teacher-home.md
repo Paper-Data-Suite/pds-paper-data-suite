@@ -36,3 +36,13 @@ The development handoff still requires the **exact four official wheel files** i
 This feature's callbacks currently execute inside the selected Suite interpreter, not an OS sandbox; the installed-wheel check is not a guarantee against concurrent code changes or arbitrary code's ability to write. Existing native tests demonstrated unchanged **synthetic** workspaces, not a full live-data write prohibition. Class-specific real input and source-specific category semantics need a controlled teacher pilot; keep opaque generic labels until approved. These risks are documented rather than hidden behind another proposed middleware layer.
 
 No automatic live scans, consent-to-background-execution, owner actions, merge or release are approved by this candidate alone.
+
+## 2026-11-29 qualification evidence and next user acceptance
+
+[Branch source gate 46307694644](https://github.com/Paper-Data-Suite/pds-paper-data-suite/actions/runs/46307694644) **PASS**: **212 pytest passed**, Ruff clean, strict mypy zero issues in **21 source files**, and exact official Core/ScoreForm/Quillan/Concord installed custody matched in CI.
+
+[Native published callback MVP journey 46307829339](https://github.com/Paper-Data-Suite/pds-paper-data-suite/actions/runs/46307829339) **PASS**: source used official published wheels and installed all dependencies; opened actual Teacher Home option 10, selected the synthetic `class_a`, all three owners and explicit E confirmation, returned a **3/6 partial six-row view**, and verified unchanged synthetic workspace file paths/content hashes. Its separate E3B disposable native callback gate also passed.
+
+[One-command Windows synthetic pilot](../../scripts/issue21_mvp_synthetic_pilot.ps1) is the next hands-on teacher acceptance. It **does not upgrade the existing Suite venv**, checks all four official release SHA-256 hashes from the existing wheelhouse, creates a separate temporary Python venv and fictional `demo_class`, and opens the actual Teacher Home console for the teacher to choose 10 → class 1 → module 4 → E. Upon exiting with Q, the script restores the prior workspace environment and deletes its temporary workspace/venv. It does not use real student records. A Windows-hosted syntax gate checks the PowerShell file before the handoff; actual physical teacher-host execution is still pending.
+
+**Next after the physical synthetic pilot:** optionally qualify a *separate, exact-version test installation* with one teacher-chosen real class for a read-only-intended manual pilot. This requires an informed explicit owner decision and a rollback plan. Do not silently upgrade the active classroom Suite interpreter, enable automatic scanning or claim that an OS sandbox has been implemented.
