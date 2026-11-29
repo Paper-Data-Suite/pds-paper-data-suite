@@ -55,6 +55,7 @@ _INVOKE_CODES: Final = frozenset(
         "not_attempted",
     }
 )
+_RECEIPT_INVOKE_CODES: Final = _INVOKE_CODES | frozenset({"evaluated_partial"})
 _DIAG_CODES: Final = frozenset(
     {
         "provider.valid", "provider.entry_point_missing",
@@ -255,15 +256,48 @@ def _decode_native(owner: str, output: str) -> str | None:
             row["invocation"] != "not_attempted" or row["called"]
         ):
             return None
-        if row["invocation"] == "module_operations.evaluated":
-            if not row["called"]:
+        invoked = row["invocation"]
+        if invoked == "module_operations.evaluated":
+            if not row["called"] or row["diagnostic"] != "provider.valid":
+                return None
+            if row["notices"]:
+                invoked = "evaluated_partial"
+        elif invoked == "module_operations.evaluation_unavailable":
+            if not row["called"] or row["summaries"]:
                 return None
         elif row["summaries"] or row["notices"]:
-            # Non-evaluated output must never carry purported report totals.
+            # A failed/non-invoked result cannot claim a validated report.
             return None
-        return f"{owner}:{row['diagnostic']}:{row['invocation']}"
+        return f"{owner}:{row['diagnostic']}:{invoked}"
     except (TypeError, ValueError, KeyError):
         return None
+
+
+def _valid_owner_receipt(owner: str, row: object) -> bool:
+    """Permit only fixed local refusal tokens or bounded Core codes."""
+    if type(row) is not str:
+        return False
+    parts = row.split(":")
+    if len(parts) == 2:
+        return parts == [
+            owner, "fixture_unavailable"
+        ] or parts == [
+            owner, "workspace_mutated"
+        ] or parts == [
+            owner, "native_result_invalid"
+        ]
+    if len(parts) != 3 or parts[0] != owner:
+        return False
+    if parts[1] not in _DIAG_CODES or parts[2] not in _RECEIPT_INVOKE_CODES:
+        return False
+    if parts[1] != "provider.valid" and parts[2] != "not_attempted":
+        return False
+    if parts[2] in {
+        "module_operations.evaluated", "evaluated_partial",
+        "module_operations.evaluation_unavailable",
+    } and parts[1] != "provider.valid":
+        return False
+    return True
 
 
 def _run(
@@ -430,7 +464,7 @@ def inspect_native_attention(
             if (
                 len(observed.owners) != len(_OWNERS)
                 or any(
-                    type(row) is not str or not row.startswith(owner + ":")
+                    not _valid_owner_receipt(owner, row)
                     for row, owner in zip(observed.owners, _OWNERS)
                 )
             ):
