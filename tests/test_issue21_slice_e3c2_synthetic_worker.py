@@ -232,7 +232,7 @@ def test_worker_timeout_returns_fixed_status(
     def timed_out(*args: object, **kwargs: object) -> object:
         raise subprocess.TimeoutExpired(cmd="fictional", timeout=1)
 
-    monkeypatch.setattr(runner.subprocess, "run", timed_out)
+    monkeypatch.setattr(subprocess, "run", timed_out)
     outcome = runner.run_synthetic_worker(VIEW)
     assert outcome.code == "worker_timed_out"
     assert outcome.owner is None
@@ -244,7 +244,7 @@ def test_worker_error_does_not_expose_private_exception(
     def broken(*args: object, **kwargs: object) -> object:
         raise OSError("PRIVATE_TEACHER_DATA")
 
-    monkeypatch.setattr(runner.subprocess, "run", broken)
+    monkeypatch.setattr(subprocess, "run", broken)
     outcome = runner.run_synthetic_worker(VIEW)
     assert outcome.code == "worker_failed"
     assert "PRIVATE_TEACHER_DATA" not in repr(outcome)
