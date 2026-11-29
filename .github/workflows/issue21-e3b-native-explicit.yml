@@ -7,6 +7,8 @@ on:
     paths:
       - "paper_data_suite/module_attention_explicit_evaluation.py"
       - "tests/test_issue21_slice_e3b_explicit_evaluation.py"
+      - "scripts/issue21_e3b_disposable_acceptance.py"
+      - "tests/test_issue21_slice_e3b_disposable_acceptance.py"
       - ".github/workflows/issue21-e3b-native-explicit.yml"
   workflow_dispatch:
 
@@ -165,3 +167,10 @@ jobs:
                   print("PDS21_E3B_SELECTED " + row.owner + ":" + row.code)
               print("PDS21_E3B_NATIVE selected_evaluated_read_only_synthetic")
           PY
+      - name: Repeat with self-contained disposable E3B Windows-compatible runner
+        shell: bash
+        run: |
+          python -m scripts.issue21_e3b_disposable_acceptance \
+            --wheelhouse "$PDS21_E3B_WHEELHOUSE" \
+            --allow-index-dependencies \
+            --run-selected-attention
