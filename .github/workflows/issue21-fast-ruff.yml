@@ -10,6 +10,8 @@ on:
       - "paper_data_suite/module_attention_selection.py"
       - "paper_data_suite/module_attention_installed_custody.py"
       - "paper_data_suite/module_attention_explicit_evaluation.py"
+      - "paper_data_suite/module_attention_session_consent.py"
+      - "paper_data_suite/module_attention_teacher_consent_preview.py"
       - ".github/workflows/issue21-fast-ruff.yml"
   workflow_dispatch:
 
@@ -51,7 +53,11 @@ jobs:
             tests/test_issue21_slice_e3a_installed_custody.py \
             paper_data_suite/module_attention_explicit_evaluation.py \
             tests/test_issue21_slice_e3b_explicit_evaluation.py \
-            tests/test_issue21_slice_e3b_disposable_acceptance.py
+            tests/test_issue21_slice_e3b_disposable_acceptance.py \
+            paper_data_suite/module_attention_session_consent.py \
+            paper_data_suite/module_attention_teacher_consent_preview.py \
+            tests/test_issue21_slice_e3c1_session_consent.py \
+            tests/test_issue21_slice_e3c1_consent_preview.py
       - name: Enforce clean Ruff result
         shell: bash
         run: |
@@ -74,7 +80,11 @@ jobs:
             tests/test_issue21_slice_e3a_installed_custody.py \
             paper_data_suite/module_attention_explicit_evaluation.py \
             tests/test_issue21_slice_e3b_explicit_evaluation.py \
-            tests/test_issue21_slice_e3b_disposable_acceptance.py
+            tests/test_issue21_slice_e3b_disposable_acceptance.py \
+            paper_data_suite/module_attention_session_consent.py \
+            paper_data_suite/module_attention_teacher_consent_preview.py \
+            tests/test_issue21_slice_e3c1_session_consent.py \
+            tests/test_issue21_slice_e3c1_consent_preview.py
       - name: Install static-typing tools
         run: |
           python -m pip install \
@@ -121,7 +131,11 @@ jobs:
             tests/test_issue21_slice_e3a_installed_custody.py \
             paper_data_suite/module_attention_explicit_evaluation.py \
             tests/test_issue21_slice_e3b_explicit_evaluation.py \
-            tests/test_issue21_slice_e3b_disposable_acceptance.py
+            tests/test_issue21_slice_e3b_disposable_acceptance.py \
+            paper_data_suite/module_attention_session_consent.py \
+            paper_data_suite/module_attention_teacher_consent_preview.py \
+            tests/test_issue21_slice_e3c1_session_consent.py \
+            tests/test_issue21_slice_e3c1_consent_preview.py
       - name: Exercise E2A synthetic Core scope on published 0.6.7
         shell: bash
         run: |
@@ -131,7 +145,11 @@ jobs:
             tests/test_issue21_slice_e3a_installed_custody.py \
             paper_data_suite/module_attention_explicit_evaluation.py \
             tests/test_issue21_slice_e3b_explicit_evaluation.py \
-            tests/test_issue21_slice_e3b_disposable_acceptance.py
+            tests/test_issue21_slice_e3b_disposable_acceptance.py \
+            paper_data_suite/module_attention_session_consent.py \
+            paper_data_suite/module_attention_teacher_consent_preview.py \
+            tests/test_issue21_slice_e3c1_session_consent.py \
+            tests/test_issue21_slice_e3c1_consent_preview.py
       - name: Download and SHA-verify exact official producer wheels
         shell: bash
         run: |
