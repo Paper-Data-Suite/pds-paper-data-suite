@@ -74,9 +74,11 @@ for owner in ("scoreform", "quillan", "concord"):
 
     $priorRoot = [Environment]::GetEnvironmentVariable("PDS_WORKSPACE_ROOT", "Process")
     $priorWheels = [Environment]::GetEnvironmentVariable("PDS_ATTENTION_WHEELHOUSE", "Process")
+    $priorClear = [Environment]::GetEnvironmentVariable("PDS_TEACHER_DIRECT_CONSOLE_CLEAR", "Process")
     try {
         $env:PDS_WORKSPACE_ROOT = $workspace
         $env:PDS_ATTENTION_WHEELHOUSE = $Wheelhouse
+        $env:PDS_TEACHER_DIRECT_CONSOLE_CLEAR = "1"
         Write-Host "SYNTHETIC PILOT: choose 10, class 1, module 4, then E." -ForegroundColor Cyan
         Write-Host "This contains no real teacher/student records. Q exits and cleans up."
         Write-Host "Application statuses reflect the temporary installed wheels."
@@ -110,6 +112,7 @@ raise SystemExit(run_teacher_home(
     finally {
         [Environment]::SetEnvironmentVariable("PDS_WORKSPACE_ROOT", $priorRoot, "Process")
         [Environment]::SetEnvironmentVariable("PDS_ATTENTION_WHEELHOUSE", $priorWheels, "Process")
+        [Environment]::SetEnvironmentVariable("PDS_TEACHER_DIRECT_CONSOLE_CLEAR", $priorClear, "Process")
     }
 }
 finally {
