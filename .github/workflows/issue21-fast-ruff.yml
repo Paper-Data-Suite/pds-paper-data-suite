@@ -34,6 +34,7 @@ jobs:
             scripts/issue21_scoreform_offline_preflight.py \
             scripts/issue21_other_producers_offline_preflight.py \
             scripts/issue21_disposable_selected_profiles.py \
+            scripts/issue21_native_attention_acceptance.py \
             tests/test_issue21_slice_a_contract_audit.py \
             tests/test_issue21_slice_b0_scope_selection.py \
             tests/test_issue21_slice_b1_offline_scoreform.py \
@@ -41,6 +42,7 @@ jobs:
             tests/test_issue21_slice_e0_core067_release_pin.py \
             tests/test_issue21_slice_e1_disposable_profiles.py \
             tests/test_issue21_slice_e2a_synthetic_invocation.py \
+            tests/test_issue21_slice_e2b_native_attention.py \
             paper_data_suite/module_attention_selection.py
       - name: Enforce clean Ruff result
         shell: bash
@@ -49,6 +51,7 @@ jobs:
             scripts/issue21_scoreform_offline_preflight.py \
             scripts/issue21_other_producers_offline_preflight.py \
             scripts/issue21_disposable_selected_profiles.py \
+            scripts/issue21_native_attention_acceptance.py \
             tests/test_issue21_slice_a_contract_audit.py \
             tests/test_issue21_slice_b0_scope_selection.py \
             tests/test_issue21_slice_b1_offline_scoreform.py \
@@ -56,6 +59,7 @@ jobs:
             tests/test_issue21_slice_e0_core067_release_pin.py \
             tests/test_issue21_slice_e1_disposable_profiles.py \
             tests/test_issue21_slice_e2a_synthetic_invocation.py \
+            tests/test_issue21_slice_e2b_native_attention.py \
             paper_data_suite/module_attention_selection.py
       - name: Install static-typing tools
         run: |
@@ -95,9 +99,12 @@ jobs:
         run: |
           python -m mypy \
             scripts/issue21_disposable_selected_profiles.py \
-            tests/test_issue21_slice_e2a_synthetic_invocation.py
+            scripts/issue21_native_attention_acceptance.py \
+            tests/test_issue21_slice_e2a_synthetic_invocation.py \
+            tests/test_issue21_slice_e2b_native_attention.py
       - name: Exercise E2A synthetic Core scope on published 0.6.7
         shell: bash
         run: |
           python -m pytest -q -ra \
-            tests/test_issue21_slice_e2a_synthetic_invocation.py
+            tests/test_issue21_slice_e2a_synthetic_invocation.py \
+            tests/test_issue21_slice_e2b_native_attention.py
