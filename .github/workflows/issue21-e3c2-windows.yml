@@ -13,6 +13,8 @@ on:
       - "scripts/issue21_mvp_optin_workspace_pilot.ps1"
       - "paper_data_suite/teacher_home.py"
       - "paper_data_suite/teacher_screen_display.py"
+      - "paper_data_suite/windows_console_clear.py"
+      - "scripts/issue21_screen_clear_probe.py"
       - "paper_data_suite/module_attention_teacher_workflow.py"
       - "tests/test_issue21_slice_mvp_screen_clear.py"
       - ".github/workflows/issue21-e3c2-windows.yml"
@@ -79,6 +81,18 @@ jobs:
           python -m pip install --no-deps $dest
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m pip install "packaging>=24,<27" "cryptography>=45,<47"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m ruff check `
+            paper_data_suite/teacher_screen_display.py `
+            paper_data_suite/windows_console_clear.py `
+            scripts/issue21_screen_clear_probe.py `
+            tests/test_issue21_slice_mvp_screen_clear.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m mypy `
+            paper_data_suite/teacher_screen_display.py `
+            paper_data_suite/windows_console_clear.py `
+            scripts/issue21_screen_clear_probe.py `
+            tests/test_issue21_slice_mvp_screen_clear.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m pytest -q -ra tests/test_issue21_slice_mvp_screen_clear.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
