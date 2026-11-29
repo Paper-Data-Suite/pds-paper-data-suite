@@ -74,7 +74,7 @@ $scratch = Join-Path ([IO.Path]::GetTempPath()) (
     "pds21_real_pilot_" + [guid]::NewGuid().ToString("N")
 )
 $venv = Join-Path $scratch "venv"
-New-Item -ItemType Directory -LiteralPath $scratch -Force | Out-Null
+New-Item -ItemType Directory -Path $scratch -Force | Out-Null
 $previousRoot = [Environment]::GetEnvironmentVariable("PDS_WORKSPACE_ROOT", "Process")
 $previousWheelhouse = [Environment]::GetEnvironmentVariable("PDS_ATTENTION_WHEELHOUSE", "Process")
 $previousBytecode = [Environment]::GetEnvironmentVariable("PYTHONDONTWRITEBYTECODE", "Process")
