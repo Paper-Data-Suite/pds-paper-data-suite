@@ -7,6 +7,7 @@ an existing teacher workspace. All callbacks are local synthetic functions.
 from __future__ import annotations
 
 import hashlib
+from dataclasses import replace
 from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
@@ -17,6 +18,7 @@ from pds_core.module_operations import (
     ModuleAttentionReport,
     ModuleAttentionSummary,
     ModuleOperationsNotice,
+    ModuleReadinessReport,
     ModuleOperationsProfile,
     ModuleOperationsRequest,
     ModuleOwnerActionRef,
@@ -397,6 +399,54 @@ def test_foreign_custody_identity_prevents_factory_loading(
         custody=wrong, diagnose=diagnose,
     )
     assert result.owners[0].code == "custody_unqualified"
+    assert calls == []
+
+
+def test_classless_scope_refused_even_with_true_boolean(
+    synthetic_root: Path,
+) -> None:
+    result = evaluate_explicit_selected_attention(
+        teacher_confirmed=True,
+        wheelhouse=synthetic_root.parent,
+        workspace_root=synthetic_root,
+        active_school_year=YEAR,
+        class_id=None,
+        requested_owners=("scoreform",),
+        custody_reader=_custody,
+        diagnose=_diag,
+        metadata_reader=_metadata,
+    )
+    assert result.code == "scope_refused"
+    assert result.display is None
+
+
+def test_no_attention_capability_refuses_without_call(
+    synthetic_root: Path,
+) -> None:
+    calls: list[str] = []
+
+    def readiness(request: ModuleOperationsRequest) -> ModuleReadinessReport:
+        calls.append("readiness")
+        return ModuleReadinessReport(evaluation="evaluated", ready=True)
+
+    def no_attention(
+        owner: str, distribution: str
+    ) -> ProviderDiagnosticResult:
+        return replace(
+            _diag(owner, distribution),
+            validated_profile=ModuleOperationsProfile(
+                module_id=owner,
+                supported_core_operations_contract_versions=frozenset({"1"}),
+                readiness_provider=readiness,
+                attention_provider=None,
+            ),
+        )
+
+    result = _run(
+        synthetic_root, owners=("scoreform",), diagnose=no_attention
+    )
+    assert result.code == "selected_partial"
+    assert result.owners[0].code == "capability_absent"
     assert calls == []
 
 
