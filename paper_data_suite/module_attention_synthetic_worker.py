@@ -15,8 +15,8 @@ from pathlib import Path
 from typing import Final
 
 from paper_data_suite.module_attention_worker_protocol import (
-    WorkerObservation,
     SyntheticView,
+    WorkerObservation,
     decode_worker_response,
     encode_synthetic_view,
 )
