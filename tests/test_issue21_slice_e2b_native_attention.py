@@ -200,6 +200,56 @@ def test_invalid_callback_receipts_cannot_leak(
     ) is None
 
 
+def test_partial_notice_cannot_qualify_as_complete() -> None:
+    row = {
+        "owner": "scoreform", "diagnostic": "provider.valid",
+        "invocation": "module_operations.evaluated", "called": True,
+        "summaries": 0, "notices": 1,
+    }
+    decoded = native._decode_native(
+        "scoreform", native._MARKER + json.dumps(row)
+    )
+    assert decoded == "scoreform:provider.valid:evaluated_partial"
+    assert native._valid_owner_receipt("scoreform", decoded)
+
+
+def test_unavailable_with_notice_remains_unknown_not_zero() -> None:
+    row = {
+        "owner": "quillan", "diagnostic": "provider.valid",
+        "invocation": "module_operations.evaluation_unavailable",
+        "called": True, "summaries": 0, "notices": 1,
+    }
+    decoded = native._decode_native(
+        "quillan", native._MARKER + json.dumps(row)
+    )
+    assert decoded == (
+        "quillan:provider.valid:module_operations.evaluation_unavailable"
+    )
+    assert native._valid_owner_receipt("quillan", decoded)
+
+
+def test_private_forged_failure_text_is_rejected_even_with_three_rows(
+    tmp_path: Path,
+) -> None:
+    def forged(
+        _root: Path, _specs: tuple[OfficialWheel, ...],
+    ) -> native.NativeObservation:
+        return native.NativeObservation(
+            "native_attention_unavailable",
+            (
+                "scoreform:PRIVATE_STUDENT_TEXT",
+                "quillan:provider.valid:module_operations.evaluated",
+                "concord:provider.valid:module_operations.evaluated",
+            ),
+        )
+
+    observed = native.inspect_native_attention(
+        tmp_path, wheel_inspector=_verified, execute=forged
+    )
+    assert observed.code == "native_result_invalid"
+    assert observed.owners == ()
+
+
 def test_duplicate_private_marker_and_extra_key_refused() -> None:
     row = {
         "owner": "quillan",
