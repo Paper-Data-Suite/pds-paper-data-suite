@@ -69,8 +69,8 @@ _WORKFLOWS: tuple[tuple[str, str, str], ...] = (
     ),
     (
         "Attention Needed",
-        "A real evaluated cross-module attention view is not yet qualified. "
-        "Suite #20-#23 own this workflow.",
+        "Manual class-scoped review of selected module attention. "
+        "Nothing is evaluated before you explicitly confirm.",
         "An available application or valid provider is not evidence of zero attention.",
     ),
 )
@@ -272,6 +272,7 @@ def _home_screen(
     for number, (name, _, _) in enumerate(_WORKFLOWS, start=7):
         status = (
             "preview + consent-gated processing" if number == 9
+            else "manual, opt-in" if number == 10
             else "not yet available"
         )
         output.write(f" {number}. {name} — {status}\n")
@@ -509,7 +510,19 @@ def run_teacher_home(
             ):
                 return 0
             continue
-        if choice.isascii() and choice.isdecimal() and 7 <= int(choice) <= 10:
+        if choice == "10":
+            from paper_data_suite.module_attention_teacher_workflow import (
+                run_manual_attention,
+            )
+
+            if run_manual_attention(
+                input_stream=input_stream,
+                output=output,
+                show_header=lambda title: header.print(title, output=output),
+            ):
+                return 0
+            continue
+        if choice.isascii() and choice.isdecimal() and 7 <= int(choice) <= 8:
             title, detail, alternative = _WORKFLOWS[int(choice) - 7]
             if _view(
                 output=output,
