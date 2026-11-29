@@ -1,0 +1,167 @@
+name: Suite 21 E3B explicit native attention
+
+on:
+  push:
+    branches:
+      - "21-integrate-scoreform-quillan-concord-attention"
+    paths:
+      - "paper_data_suite/module_attention_explicit_evaluation.py"
+      - "tests/test_issue21_slice_e3b_explicit_evaluation.py"
+      - ".github/workflows/issue21-e3b-native-explicit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-explicit:
+    name: E3B actual selected-owner explicit consent (Ubuntu 3.11)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONNOUSERSITE: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.11"
+      - name: Download and SHA-verify official Core and three producers
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib
+          import os
+          import urllib.request
+          from pathlib import Path
+
+          wheelhouse = Path(os.environ["RUNNER_TEMP"]) / "e3b-official-wheels"
+          wheelhouse.mkdir()
+          pins = (
+              (
+                  "pds-core", "0.6.7",
+                  "pds_core-0.6.7-py3-none-any.whl",
+                  "f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd",
+              ),
+              (
+                  "pds-scoreform", "0.13.0",
+                  "scoreform-0.13.0-py3-none-any.whl",
+                  "4a4d158fda6e899f1835f3312ca8291622e2b1c7da219b349adf5e88b9b7c9b7",
+              ),
+              (
+                  "pds-quillan", "0.10.6",
+                  "quillan-0.10.6-py3-none-any.whl",
+                  "7dbe975c969e60cfda9a8489154450f95c4dc58a8d75afcfad92e7a3c026afbb",
+              ),
+              (
+                  "pds-concord", "0.3.4",
+                  "pds_concord-0.3.4-py3-none-any.whl",
+                  "35fbebf4338420c83047f0cb4a09d06b22bb493abf4d67e6082e59ae4fc35b23",
+              ),
+          )
+          for repository, version, filename, digest in pins:
+              url = (
+                  "https://github.com/Paper-Data-Suite/"
+                  f"{repository}/releases/download/v{version}/{filename}"
+              )
+              with urllib.request.urlopen(url, timeout=35) as response:
+                  data = response.read(48 * 1024 * 1024 + 1)
+              if len(data) > 48 * 1024 * 1024:
+                  raise SystemExit("Official wheel exceeds size bound")
+              if hashlib.sha256(data).hexdigest() != digest:
+                  raise SystemExit("Official wheel digest mismatch")
+              (wheelhouse / filename).write_bytes(data)
+              print(f"PDS21_E3B_OFFICIAL {filename}")
+          PY
+          echo "PDS21_E3B_WHEELHOUSE=$RUNNER_TEMP/e3b-official-wheels" >> "$GITHUB_ENV"
+      - name: Install exact official wheels and resolved runtime dependencies
+        shell: bash
+        run: |
+          python -m pip install --no-cache-dir \
+            "$PDS21_E3B_WHEELHOUSE/pds_core-0.6.7-py3-none-any.whl" \
+            "$PDS21_E3B_WHEELHOUSE/scoreform-0.13.0-py3-none-any.whl" \
+            "$PDS21_E3B_WHEELHOUSE/quillan-0.10.6-py3-none-any.whl" \
+            "$PDS21_E3B_WHEELHOUSE/pds_concord-0.3.4-py3-none-any.whl"
+          python -m pip check
+      - name: Run genuine E3B selected callbacks on new synthetic scope
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import tempfile
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          from pds_core.classes import ensure_class_folder
+          from pds_core.routes import module_work_collection_dir
+          from pds_core.school_years import open_school_year
+          from pds_core.workspace import ensure_workspace_root
+
+          from paper_data_suite.module_attention_explicit_evaluation import (
+              evaluate_explicit_selected_attention,
+          )
+          from paper_data_suite.module_attention_rendering import (
+              format_attention_display,
+          )
+          from scripts.issue21_native_attention_acceptance import _snapshot
+
+          with tempfile.TemporaryDirectory(prefix="e3b_synthetic_scope_") as temp:
+              root = Path(temp) / "workspace"
+              ensure_workspace_root(root)
+              open_school_year(
+                  root, "2026-2027",
+                  opened_at=datetime(2026, 9, 8, tzinfo=timezone.utc),
+              )
+              ensure_class_folder(root, "class_a")
+              for owner in ("scoreform", "quillan", "concord"):
+                  module_work_collection_dir(
+                      root, "class_a", owner
+                  ).mkdir(parents=True, exist_ok=True)
+              (root / "synthetic_canary.txt").write_bytes(
+                  b"FICTIONAL_E3B_ONLY\n"
+              )
+              os.environ["PDS_WORKSPACE_ROOT"] = str(root)
+              before = _snapshot(root)
+              args = dict(
+                  wheelhouse=Path(os.environ["PDS21_E3B_WHEELHOUSE"]),
+                  workspace_root=root,
+                  active_school_year="2026-2027",
+                  class_id="class_a",
+                  requested_owners=("scoreform", "quillan", "concord"),
+              )
+              refused = evaluate_explicit_selected_attention(
+                  teacher_confirmed=False, **args,
+              )
+              if refused.code != "approval_required":
+                  raise SystemExit("E3B did not refuse absent explicit intent")
+              outcome = evaluate_explicit_selected_attention(
+                  teacher_confirmed=True, **args,
+              )
+              if outcome.code != "selected_evaluated":
+                  raise SystemExit(
+                      "E3B consented native evaluation incomplete: "
+                      + outcome.code + ": "
+                      + ",".join(
+                          x.owner + ":" + x.code for x in outcome.owners
+                      )
+                  )
+              if any(x.code != "evaluated" for x in outcome.owners):
+                  raise SystemExit("Not every selected owner evaluated")
+              if outcome.display is None:
+                  raise SystemExit("No privacy-safe display returned")
+              if (
+                  outcome.display.evaluated_modules != 3
+                  or outcome.display.coverage != "partial"
+                  or len(outcome.display.rows) != 6
+              ):
+                  raise SystemExit("Invalid E3B six-row partial coverage")
+              if _snapshot(root) != before:
+                  raise SystemExit("E3B modified its synthetic workspace")
+              display = format_attention_display(outcome.display)
+              if "FICTIONAL_E3B_ONLY" in display:
+                  raise SystemExit("Raw synthetic private canary in display")
+              for row in outcome.owners:
+                  print("PDS21_E3B_SELECTED " + row.owner + ":" + row.code)
+              print("PDS21_E3B_NATIVE selected_evaluated_read_only_synthetic")
+          PY
