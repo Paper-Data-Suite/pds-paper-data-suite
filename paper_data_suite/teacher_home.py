@@ -28,6 +28,7 @@ from paper_data_suite.evergreen_local_application_inventory import (
 from paper_data_suite.evergreen_local_compatibility import LocalInspectionError
 from paper_data_suite.evergreen_local_registry import APPROVED_COMPONENTS
 from paper_data_suite.settings import SuiteSettingsError, load_suite_settings
+from paper_data_suite.teacher_screen_display import clear_teacher_screen
 from paper_data_suite.teacher_experience_contracts import (
     CoreTeacherContractError,
     CoreTeacherContractObservation,
@@ -98,6 +99,8 @@ class _Header:
             )
 
     def print(self, title: str, *, output: TextIO) -> None:
+        # Screen lifecycle belongs to Suite, not Core's pure header renderer.
+        clear_teacher_screen(output)
         if self._ui is not None:
             try:
                 header_type = getattr(self._ui, "TeacherScreenHeader")
