@@ -9,6 +9,7 @@ on:
       - "paper_data_suite/module_attention_synthetic_worker.py"
       - "scripts/issue21_e3c2_synthetic_worker.py"
       - "tests/test_issue21_slice_e3c2_synthetic_worker.py"
+      - "scripts/issue21_mvp_synthetic_pilot.ps1"
       - ".github/workflows/issue21-e3c2-windows.yml"
   workflow_dispatch:
 
@@ -60,3 +61,17 @@ jobs:
           python -m pytest -q -ra `
             tests/test_issue21_slice_e3c2_synthetic_worker.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Parse Windows MVP pilot script without executing any pilot
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          $path = Join-Path $PWD "scripts/issue21_mvp_synthetic_pilot.ps1"
+          [System.Management.Automation.Language.Parser]::ParseFile(
+              $path, [ref]$tokens, [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -ne 0) {
+              $errors | ForEach-Object { Write-Error $_.Message }
+              exit 1
+          }
+          Write-Host "SUITE #21 MVP WINDOWS PILOT POWERSHELL SYNTAX PASSED."
