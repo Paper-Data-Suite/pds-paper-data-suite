@@ -145,7 +145,7 @@ def test_home_shows_exact_six_approved_apps_and_accurate_status() -> None:
     code, text = _run("q\n")
     assert code == 0
     assert "Notes & Tasks — not yet available" in text
-    assert "Attention Needed — not yet available" in text
+    assert "Attention Needed — manual, opt-in" in text
     assert "Recent Applications" in text
 
 
@@ -202,7 +202,7 @@ def test_planned_views_do_not_open_notes_or_provider_callbacks() -> None:
     assert touched == []
     assert "Core #238-#240" in text
     assert "no note was opened or saved" in text
-    assert "not evidence of zero attention" in text
+    assert "nothing is evaluated on entry" in text
 
 
 def test_home_and_help_navigation_and_eof() -> None:
