@@ -8,6 +8,7 @@ on:
       - "scripts/issue21_*.py"
       - "tests/test_issue21_*.py"
       - "paper_data_suite/module_attention_selection.py"
+      - "paper_data_suite/module_attention_installed_custody.py"
       - ".github/workflows/issue21-fast-ruff.yml"
   workflow_dispatch:
 
@@ -43,7 +44,9 @@ jobs:
             tests/test_issue21_slice_e1_disposable_profiles.py \
             tests/test_issue21_slice_e2a_synthetic_invocation.py \
             tests/test_issue21_slice_e2b_native_attention.py \
-            paper_data_suite/module_attention_selection.py
+            paper_data_suite/module_attention_selection.py \
+            paper_data_suite/module_attention_installed_custody.py \
+            tests/test_issue21_slice_e3a_installed_custody.py
       - name: Enforce clean Ruff result
         shell: bash
         run: |
@@ -60,7 +63,9 @@ jobs:
             tests/test_issue21_slice_e1_disposable_profiles.py \
             tests/test_issue21_slice_e2a_synthetic_invocation.py \
             tests/test_issue21_slice_e2b_native_attention.py \
-            paper_data_suite/module_attention_selection.py
+            paper_data_suite/module_attention_selection.py \
+            paper_data_suite/module_attention_installed_custody.py \
+            tests/test_issue21_slice_e3a_installed_custody.py
       - name: Install static-typing tools
         run: |
           python -m pip install \
@@ -101,10 +106,14 @@ jobs:
             scripts/issue21_disposable_selected_profiles.py \
             scripts/issue21_native_attention_acceptance.py \
             tests/test_issue21_slice_e2a_synthetic_invocation.py \
-            tests/test_issue21_slice_e2b_native_attention.py
+            tests/test_issue21_slice_e2b_native_attention.py \
+            paper_data_suite/module_attention_installed_custody.py \
+            tests/test_issue21_slice_e3a_installed_custody.py
       - name: Exercise E2A synthetic Core scope on published 0.6.7
         shell: bash
         run: |
           python -m pytest -q -ra \
             tests/test_issue21_slice_e2a_synthetic_invocation.py \
-            tests/test_issue21_slice_e2b_native_attention.py
+            tests/test_issue21_slice_e2b_native_attention.py \
+            paper_data_suite/module_attention_installed_custody.py \
+            tests/test_issue21_slice_e3a_installed_custody.py
