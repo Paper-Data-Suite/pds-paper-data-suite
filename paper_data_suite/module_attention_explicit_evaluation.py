@@ -47,6 +47,7 @@ from paper_data_suite.module_operations_diagnosis import (
 )
 from paper_data_suite.module_operations_inventory import (
     ModuleOperationsMetadataInventory,
+    ModuleOperationsMetadataRow,
     collect_module_operations_metadata,
 )
 
@@ -139,20 +140,24 @@ def _fresh_scope(
 def _qualified_metadata(
     inventory: ModuleOperationsMetadataInventory,
 ) -> bool:
-    if (
-        not isinstance(inventory, ModuleOperationsMetadataInventory)
-        or inventory.inspection_available is not True
-        or len(inventory.applications) != len(_APPROVED)
-    ):
-        return False
-    return all(
-        row.component_id == approved.component_id
-        and row.expected_distribution == approved.distribution
-        and row.display_name == approved.display_name
-        for row, approved in zip(
-            inventory.applications, _APPROVED, strict=True
+    try:
+        if (
+            not isinstance(inventory, ModuleOperationsMetadataInventory)
+            or inventory.inspection_available is not True
+            or len(inventory.applications) != len(_APPROVED)
+        ):
+            return False
+        return all(
+            isinstance(row, ModuleOperationsMetadataRow)
+            and row.component_id == approved.component_id
+            and row.expected_distribution == approved.distribution
+            and row.display_name == approved.display_name
+            for row, approved in zip(
+                inventory.applications, _APPROVED, strict=True
+            )
         )
-    )
+    except Exception:
+        return False
 
 
 def _qualified_profile(
@@ -163,7 +168,7 @@ def _qualified_profile(
     status, _, attention = _safe_diagnostic(
         result, component_id=owner, distribution=_DISTRIBUTIONS[owner]
     )
-    if status != "valid" or attention is not True:
+    if status != "valid" or type(attention) is not bool:
         return None
     profile = result.validated_profile
     return profile if isinstance(profile, ModuleOperationsProfile) else None
@@ -238,6 +243,9 @@ def evaluate_explicit_selected_attention(
     """
     if teacher_confirmed is not True:
         return SelectedAttentionOutcome("approval_required")
+    # School-wide/classless execution requires separate privacy acceptance.
+    if type(class_id) is not str or not class_id:
+        return SelectedAttentionOutcome("scope_refused")
     scope = _fresh_scope(
         workspace_root, active_school_year, class_id,
         requested_owners, scope_reader,
