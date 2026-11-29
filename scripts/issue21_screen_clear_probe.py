@@ -7,9 +7,10 @@ Run from PowerShell in the Suite repository using the Suite .venv Python:
 from __future__ import annotations
 
 import os
-import sys
 
-from paper_data_suite.teacher_screen_display import clear_teacher_screen
+from paper_data_suite.windows_console_clear import (
+    clear_attached_windows_console,
+)
 
 
 def main() -> int:
@@ -22,15 +23,9 @@ def main() -> int:
     except (EOFError, KeyboardInterrupt):
         print("PDS21_SCREEN_PROBE cancelled")
         return 2
-    prior = os.environ.get("PDS_TEACHER_DIRECT_CONSOLE_CLEAR")
-    os.environ["PDS_TEACHER_DIRECT_CONSOLE_CLEAR"] = "1"
-    try:
-        cleared = clear_teacher_screen(sys.stdout)
-    finally:
-        if prior is None:
-            os.environ.pop("PDS_TEACHER_DIRECT_CONSOLE_CLEAR", None)
-        else:
-            os.environ["PDS_TEACHER_DIRECT_CONSOLE_CLEAR"] = prior
+    # Test the exact Win32 primitive the interactive pilots call. This
+    # needs no installed Core wheel or teacher workspace to run.
+    cleared = clear_attached_windows_console()
     if not cleared:
         print("PDS21_SCREEN_PROBE unavailable_attached_console")
         return 2
