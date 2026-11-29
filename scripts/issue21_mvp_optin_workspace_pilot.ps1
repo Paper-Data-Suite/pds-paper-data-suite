@@ -85,6 +85,7 @@ New-Item -ItemType Directory -Path $scratch -Force | Out-Null
 $previousRoot = [Environment]::GetEnvironmentVariable("PDS_WORKSPACE_ROOT", "Process")
 $previousWheelhouse = [Environment]::GetEnvironmentVariable("PDS_ATTENTION_WHEELHOUSE", "Process")
 $previousBytecode = [Environment]::GetEnvironmentVariable("PYTHONDONTWRITEBYTECODE", "Process")
+$previousClear = [Environment]::GetEnvironmentVariable("PDS_TEACHER_DIRECT_CONSOLE_CLEAR", "Process")
 try {
     & $base -m venv $venv
     if ($LASTEXITCODE -ne 0) { throw "Disposable environment creation failed." }
@@ -101,6 +102,7 @@ try {
     $env:PDS_WORKSPACE_ROOT = $root
     $env:PDS_ATTENTION_WHEELHOUSE = $Wheelhouse
     $env:PYTHONDONTWRITEBYTECODE = "1"
+    $env:PDS_TEACHER_DIRECT_CONSOLE_CLEAR = "1"
 
     Write-Host ""
     Write-Host "Pilot ready. Choose 10, the intended class, then one owner or All." -ForegroundColor Cyan
@@ -144,6 +146,9 @@ finally {
     )
     [Environment]::SetEnvironmentVariable(
         "PYTHONDONTWRITEBYTECODE", $previousBytecode, "Process"
+    )
+    [Environment]::SetEnvironmentVariable(
+        "PDS_TEACHER_DIRECT_CONSOLE_CLEAR", $previousClear, "Process"
     )
     Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue
     Write-Host "Separate test environment cleaned; active Suite .venv unchanged."
