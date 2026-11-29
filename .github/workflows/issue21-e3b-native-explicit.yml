@@ -88,6 +88,7 @@ jobs:
             "$PDS21_E3B_WHEELHOUSE/scoreform-0.13.0-py3-none-any.whl" \
             "$PDS21_E3B_WHEELHOUSE/quillan-0.10.6-py3-none-any.whl" \
             "$PDS21_E3B_WHEELHOUSE/pds_concord-0.3.4-py3-none-any.whl"
+          python -m pip install "packaging>=24,<27" "cryptography>=45,<47"
           python -m pip check
       - name: Run genuine E3B selected callbacks on new synthetic scope
         shell: bash
