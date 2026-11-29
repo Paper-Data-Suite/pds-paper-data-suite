@@ -30,6 +30,17 @@ _OWNERS = ("scoreform", "quillan", "concord")
 _LABELS = ("ScoreForm", "Quillan", "Concord")
 _MAX_CLASSES = 40
 _CLASS_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,64}\Z")
+_OWNER_REASON = {
+    "metadata_unqualified": "registration not qualified",
+    "custody_unqualified": "installed release not verified",
+    "diagnosis_unqualified": "provider failed compatibility checks",
+    "capability_absent": "provider has no attention capability",
+    "scope_changed": "selected classroom context changed",
+    "provider_failed": "provider failed during evaluation",
+    "result_invalid": "provider returned an invalid result",
+    "evaluation_unavailable": "provider could not evaluate this class",
+    "evaluated_partial": "provider reported incomplete evaluation",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +58,7 @@ class AttentionRun:
 
     code: str
     display: AttentionDisplay | None = field(default=None, repr=False)
+    owner_states: tuple[tuple[str, str], ...] = ()
 
 
 ContextReader = Callable[[], AttentionContext | None]
@@ -107,7 +119,11 @@ def _evaluate(
         class_id=class_id,
         requested_owners=owners,
     )
-    return AttentionRun(result.code, result.display)
+    return AttentionRun(
+        result.code,
+        result.display,
+        tuple((row.owner, row.code) for row in result.owners),
+    )
 
 
 def _read_selection(source: TextIO, *, maximum: int = 32) -> str | None:
@@ -141,6 +157,32 @@ def _safe_context(value: object) -> bool:
             for class_id in value.classes
         )
     )
+
+
+def _unavailable_owner_reasons(
+    run: AttentionRun, selected_owners: tuple[str, ...],
+) -> tuple[str, ...]:
+    """Fixed reasons only; never echo provider-owned messages or codes."""
+    if type(run.owner_states) is not tuple:
+        return ()
+    seen: set[str] = set()
+    reasons: list[str] = []
+    for item in run.owner_states:
+        if type(item) is not tuple or len(item) != 2:
+            continue
+        owner, code = item
+        if (
+            type(owner) is not str or owner not in selected_owners
+            or owner not in _OWNERS or owner in seen
+            or type(code) is not str
+        ):
+            continue
+        seen.add(owner)
+        hint = _OWNER_REASON.get(code)
+        if hint is not None:
+            label = _LABELS[_OWNERS.index(owner)]
+            reasons.append(f" {label}: {hint}; status remains unknown.")
+    return tuple(reasons)
 
 
 def _pause_results(input_stream: TextIO, output: TextIO) -> bool:
@@ -270,4 +312,9 @@ def run_manual_attention(
             "Evaluation was partial. Unavailable modules have "
             "not been cleared.\n"
         )
+        reasons = _unavailable_owner_reasons(result, owners)
+        if reasons:
+            output.write("Selected-module details:\n")
+            for reason in reasons:
+                output.write(reason + "\n")
     return _pause_results(input_stream, output)
