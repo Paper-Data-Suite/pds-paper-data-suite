@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TextIO
 
 from paper_data_suite.module_attention_session_consent import (
+    AttentionConsentSession,
     ConsentObservation,
     begin_attention_consent,
 )
@@ -33,7 +34,9 @@ def run_readonly_attention_consent_preview(
     active_school_year: str,
     class_id: str,
     requested_owners: tuple[str, ...],
-    build_session: Callable[..., object] = begin_attention_consent,
+    build_session: Callable[..., AttentionConsentSession | None] = (
+        begin_attention_consent
+    ),
 ) -> ConsentObservation:
     """Read current Core scope and ONE bounded confirmation response.
 
