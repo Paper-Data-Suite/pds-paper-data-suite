@@ -63,6 +63,10 @@ def _display(evaluated: tuple[str, ...]) -> AttentionDisplay:
     )
 
 
+def _header(output: TTY, name: str) -> None:
+    output.write(name + "\n")
+
+
 def _run(
     tmp_path: Path,
     input_text: str,
@@ -81,7 +85,7 @@ def _run(
     quit_home = workflow.run_manual_attention(
         input_stream=TTY(input_text),
         output=output,
-        show_header=lambda name: output.write(name + "\n"),
+        show_header=lambda name: _header(output, name),
         read_context=lambda: _context(tmp_path),
         evaluate=fake_evaluate,
     )
@@ -167,7 +171,7 @@ def test_bad_renderer_does_not_show_raw_private_exception(
     workflow.run_manual_attention(
         input_stream=TTY("1\n1\ne\n"),
         output=output,
-        show_header=lambda name: output.write(name),
+        show_header=lambda name: _header(output, name),
         read_context=lambda: _context(tmp_path),
         evaluate=bad_evaluator,
     )
