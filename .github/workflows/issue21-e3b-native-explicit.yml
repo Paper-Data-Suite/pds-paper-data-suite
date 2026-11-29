@@ -193,7 +193,9 @@ jobs:
           from pds_core.school_years import open_school_year
           from pds_core.workspace import ensure_workspace_root
 
-          from paper_data_suite.applications import ApplicationInventory
+          from paper_data_suite.evergreen_local_application_inventory import (
+              collect_local_launch_inventory,
+          )
           from paper_data_suite.teacher_experience_contracts import (
               CoreTeacherContractObservation,
           )
@@ -226,8 +228,8 @@ jobs:
               result = run_teacher_home(
                   input_stream=Terminal("10\n1\n4\ne\nq\n"),
                   output=output,
-                  collect_inventory=lambda: ApplicationInventory(()),
-                  launch=lambda _: 0,
+                  collect_inventory=collect_local_launch_inventory,
+                  launch=lambda _: 1,
                   doctor=lambda: 0,
                   show_help=lambda: None,
                   recent=lambda: (),
@@ -240,6 +242,9 @@ jobs:
                   raise SystemExit("Teacher Home MVP returned nonzero")
               if (
                   "Manual class review" not in text
+                  or "ScoreForm — available" not in text
+                  or "Quillan — available" not in text
+                  or "Concord — available" not in text
                   or "Coverage: 3/6 modules evaluated (partial)" not in text
                   or "ScoreForm: Evaluated:" not in text
                   or "Quillan: Evaluated:" not in text
