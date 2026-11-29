@@ -115,5 +115,4 @@ jobs:
           python -m pytest -q -ra \
             tests/test_issue21_slice_e2a_synthetic_invocation.py \
             tests/test_issue21_slice_e2b_native_attention.py \
-            paper_data_suite/module_attention_installed_custody.py \
             tests/test_issue21_slice_e3a_installed_custody.py
