@@ -133,26 +133,20 @@ def test_changed_selection_is_denied_and_consumed(
     root: Path, drift: str,
 ) -> None:
     session = _begin(root)
-    arguments = {
-        "root": root,
-        "year": YEAR,
-        "class_id": CLASS,
-        "owners": OWNERS,
-    }
-    if drift == "workspace":
-        arguments["root"] = root.parent / "another_workspace"
-    if drift == "year":
-        arguments["year"] = "2025-2026"
-    if drift == "class":
-        arguments["class_id"] = "class_b"
-    if drift == "owners":
-        arguments["owners"] = ("quillan",)
+    current_root: Path = (
+        root.parent / "another_workspace" if drift == "workspace" else root
+    )
+    current_year: str = "2025-2026" if drift == "year" else YEAR
+    current_class: str = "class_b" if drift == "class" else CLASS
+    current_owners: tuple[str, ...] = (
+        ("quillan",) if drift == "owners" else OWNERS
+    )
     result = session.consume(
         CHALLENGE,
-        current_workspace_root=arguments["root"],
-        current_school_year=arguments["year"],
-        current_class_id=arguments["class_id"],
-        current_owners=arguments["owners"],
+        current_workspace_root=current_root,
+        current_school_year=current_year,
+        current_class_id=current_class,
+        current_owners=current_owners,
     )
     assert result.code == "scope_changed"
     assert _consume(session, root) == "already_consumed"
