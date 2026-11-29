@@ -22,6 +22,9 @@ $base = Join-Path $Repo ".venv\Scripts\python.exe"
 if (-not (Test-Path -LiteralPath $base -PathType Leaf)) {
     throw "Suite base Python missing. Live pilot not started."
 }
+# Read-Host can include accidental trailing whitespace. OneDrive cloud-sync
+# directories may carry ReparsePoint without being links or junctions.
+$WorkspaceRoot = $WorkspaceRoot.Trim()
 if (-not [IO.Path]::IsPathRooted($WorkspaceRoot)) {
     throw "Specify an absolute existing workspace path."
 }
@@ -32,9 +35,13 @@ if (
 ) {
     throw "Selected workspace missing or invalid."
 }
-if ((Get-Item -LiteralPath $root -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+$workspaceItem = Get-Item -LiteralPath $root -Force -ErrorAction Stop
+if ($workspaceItem.LinkType -in @("SymbolicLink", "Junction", "MountPoint")) {
     throw "Selected workspace root is a link/junction. Live pilot refused."
 }
+# A generic ReparsePoint flag is NOT proof of a filesystem redirect. Windows
+# Cloud Files / OneDrive placeholders can have that attribute with no LinkType.
+# The Core B0 preflight independently validates the selected workspace/class.
 
 Write-Host ""
 Write-Host "SUITE #21 — EXPLICIT EXISTING-WORKSPACE PILOT" -ForegroundColor Yellow
