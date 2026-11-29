@@ -7,8 +7,8 @@ an existing teacher workspace. All callbacks are local synthetic functions.
 from __future__ import annotations
 
 import hashlib
-from dataclasses import replace
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -18,10 +18,10 @@ from pds_core.module_operations import (
     ModuleAttentionReport,
     ModuleAttentionSummary,
     ModuleOperationsNotice,
-    ModuleReadinessReport,
     ModuleOperationsProfile,
     ModuleOperationsRequest,
     ModuleOwnerActionRef,
+    ModuleReadinessReport,
 )
 from pds_core.provider_diagnostics import (
     ProviderDiagnosticResult,
