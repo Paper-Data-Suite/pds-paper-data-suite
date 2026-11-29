@@ -28,12 +28,12 @@ from paper_data_suite.evergreen_local_application_inventory import (
 from paper_data_suite.evergreen_local_compatibility import LocalInspectionError
 from paper_data_suite.evergreen_local_registry import APPROVED_COMPONENTS
 from paper_data_suite.settings import SuiteSettingsError, load_suite_settings
-from paper_data_suite.teacher_screen_display import clear_teacher_screen
 from paper_data_suite.teacher_experience_contracts import (
     CoreTeacherContractError,
     CoreTeacherContractObservation,
     observe_core_teacher_contract,
 )
+from paper_data_suite.teacher_screen_display import clear_teacher_screen
 
 
 @dataclass(frozen=True, slots=True)
