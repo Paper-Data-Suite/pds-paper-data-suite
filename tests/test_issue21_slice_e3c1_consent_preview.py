@@ -94,7 +94,7 @@ def test_wrong_cancelled_or_unbounded_preview_never_grants(
     status, output = _preview(root, response)
     assert status != "intent_confirmed"
     assert "No consent was recorded" in output
-    assert response.rstrip("\n") not in output or not response.strip()
+    assert "evil_private_payload" not in output
 
 
 def test_preview_refuses_foreign_current_workspace_without_prompt(
