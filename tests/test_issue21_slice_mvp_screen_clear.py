@@ -9,9 +9,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from paper_data_suite import teacher_home
+from paper_data_suite import teacher_home, windows_console_clear
 from paper_data_suite import teacher_screen_display as screen
-from paper_data_suite import windows_console_clear
 from paper_data_suite.teacher_experience_contracts import (
     CoreTeacherContractObservation,
 )
