@@ -12,6 +12,8 @@ on:
       - "paper_data_suite/module_attention_explicit_evaluation.py"
       - "paper_data_suite/module_attention_session_consent.py"
       - "paper_data_suite/module_attention_teacher_consent_preview.py"
+      - "paper_data_suite/module_attention_worker_protocol.py"
+      - "paper_data_suite/module_attention_synthetic_worker.py"
       - ".github/workflows/issue21-fast-ruff.yml"
   workflow_dispatch:
 
@@ -57,7 +59,11 @@ jobs:
             paper_data_suite/module_attention_session_consent.py \
             paper_data_suite/module_attention_teacher_consent_preview.py \
             tests/test_issue21_slice_e3c1_session_consent.py \
-            tests/test_issue21_slice_e3c1_consent_preview.py
+            tests/test_issue21_slice_e3c1_consent_preview.py \
+            paper_data_suite/module_attention_worker_protocol.py \
+            paper_data_suite/module_attention_synthetic_worker.py \
+            scripts/issue21_e3c2_synthetic_worker.py \
+            tests/test_issue21_slice_e3c2_synthetic_worker.py
       - name: Enforce clean Ruff result
         shell: bash
         run: |
@@ -84,7 +90,11 @@ jobs:
             paper_data_suite/module_attention_session_consent.py \
             paper_data_suite/module_attention_teacher_consent_preview.py \
             tests/test_issue21_slice_e3c1_session_consent.py \
-            tests/test_issue21_slice_e3c1_consent_preview.py
+            tests/test_issue21_slice_e3c1_consent_preview.py \
+            paper_data_suite/module_attention_worker_protocol.py \
+            paper_data_suite/module_attention_synthetic_worker.py \
+            scripts/issue21_e3c2_synthetic_worker.py \
+            tests/test_issue21_slice_e3c2_synthetic_worker.py
       - name: Install static-typing tools
         run: |
           python -m pip install \
@@ -135,7 +145,11 @@ jobs:
             paper_data_suite/module_attention_session_consent.py \
             paper_data_suite/module_attention_teacher_consent_preview.py \
             tests/test_issue21_slice_e3c1_session_consent.py \
-            tests/test_issue21_slice_e3c1_consent_preview.py
+            tests/test_issue21_slice_e3c1_consent_preview.py \
+            paper_data_suite/module_attention_worker_protocol.py \
+            paper_data_suite/module_attention_synthetic_worker.py \
+            scripts/issue21_e3c2_synthetic_worker.py \
+            tests/test_issue21_slice_e3c2_synthetic_worker.py
       - name: Exercise E2A synthetic Core scope on published 0.6.7
         shell: bash
         run: |
@@ -149,7 +163,11 @@ jobs:
             paper_data_suite/module_attention_session_consent.py \
             paper_data_suite/module_attention_teacher_consent_preview.py \
             tests/test_issue21_slice_e3c1_session_consent.py \
-            tests/test_issue21_slice_e3c1_consent_preview.py
+            tests/test_issue21_slice_e3c1_consent_preview.py \
+            paper_data_suite/module_attention_worker_protocol.py \
+            paper_data_suite/module_attention_synthetic_worker.py \
+            scripts/issue21_e3c2_synthetic_worker.py \
+            tests/test_issue21_slice_e3c2_synthetic_worker.py
       - name: Download and SHA-verify exact official producer wheels
         shell: bash
         run: |
