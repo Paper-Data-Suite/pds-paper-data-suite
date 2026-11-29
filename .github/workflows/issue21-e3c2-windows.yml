@@ -10,6 +10,7 @@ on:
       - "scripts/issue21_e3c2_synthetic_worker.py"
       - "tests/test_issue21_slice_e3c2_synthetic_worker.py"
       - "scripts/issue21_mvp_synthetic_pilot.ps1"
+      - "scripts/issue21_mvp_optin_workspace_pilot.ps1"
       - ".github/workflows/issue21-e3c2-windows.yml"
   workflow_dispatch:
 
@@ -66,12 +67,18 @@ jobs:
         run: |
           $tokens = $null
           $errors = $null
-          $path = Join-Path $PWD "scripts/issue21_mvp_synthetic_pilot.ps1"
-          [System.Management.Automation.Language.Parser]::ParseFile(
-              $path, [ref]$tokens, [ref]$errors
-          ) | Out-Null
-          if ($errors.Count -ne 0) {
-              $errors | ForEach-Object { Write-Error $_.Message }
-              exit 1
+          foreach ($filename in @(
+              "scripts/issue21_mvp_synthetic_pilot.ps1",
+              "scripts/issue21_mvp_optin_workspace_pilot.ps1"
+          )) {
+              $path = Join-Path $PWD $filename
+              $errors = $null
+              [System.Management.Automation.Language.Parser]::ParseFile(
+                  $path, [ref]$tokens, [ref]$errors
+              ) | Out-Null
+              if ($errors.Count -ne 0) {
+                  $errors | ForEach-Object { Write-Error $_.Message }
+                  exit 1
+              }
           }
           Write-Host "SUITE #21 MVP WINDOWS PILOT POWERSHELL SYNTAX PASSED."
