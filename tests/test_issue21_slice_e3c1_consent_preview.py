@@ -41,12 +41,18 @@ def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return folder
 
 
-def _builder(**kwargs: object) -> AttentionConsentSession | None:
+def _builder(
+    *,
+    workspace_root: Path,
+    active_school_year: str,
+    class_id: str,
+    requested_owners: tuple[str, ...],
+) -> AttentionConsentSession | None:
     return begin_attention_consent(
-        workspace_root=kwargs["workspace_root"],
-        active_school_year=kwargs["active_school_year"],
-        class_id=kwargs["class_id"],
-        requested_owners=kwargs["requested_owners"],
+        workspace_root=workspace_root,
+        active_school_year=active_school_year,
+        class_id=class_id,
+        requested_owners=requested_owners,
         clock=lambda: 10.0,
         code_factory=lambda n: CHALLENGE if n == 4 else "",
     )
