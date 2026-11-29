@@ -79,17 +79,25 @@ for owner in ("scoreform", "quillan", "concord"):
         $env:PDS_ATTENTION_WHEELHOUSE = $Wheelhouse
         Write-Host "SYNTHETIC PILOT: choose 10, class 1, module 4, then E." -ForegroundColor Cyan
         Write-Host "This contains no real teacher/student records. Q exits and cleans up."
+        Write-Host "Application statuses reflect the temporary installed wheels."
+        Write-Host "Other application launches remain disabled in this attention pilot."
 
         $app = @'
 import sys
-from paper_data_suite.applications import ApplicationInventory
+from paper_data_suite.evergreen_local_application_inventory import (
+    collect_local_launch_inventory,
+)
 from paper_data_suite.teacher_experience_contracts import CoreTeacherContractObservation
 from paper_data_suite.teacher_home import run_teacher_home
 
+def refuse_unrelated_launch(component):
+    print("Synthetic Attention pilot: other application launches are disabled.")
+    return 1
+
 raise SystemExit(run_teacher_home(
     input_stream=sys.stdin, output=sys.stdout,
-    collect_inventory=lambda: ApplicationInventory(()),
-    launch=lambda _: 1, doctor=lambda: 1,
+    collect_inventory=collect_local_launch_inventory,
+    launch=refuse_unrelated_launch, doctor=lambda: 1,
     show_help=lambda: None, recent=lambda: (),
     observe_contract=lambda: CoreTeacherContractObservation(
         False, frozenset(), False, False
