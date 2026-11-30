@@ -196,10 +196,7 @@ jobs:
             scripts/issue21_screen_clear_probe.py \
             tests/test_issue21_slice_mvp_screen_clear.py \
             paper_data_suite/module_attention_projection.py \
-            paper_data_suite/module_attention_rendering.py \
-            tests/test_issue20_slice_a_projection.py \
-            tests/test_issue20_slice_b_rendering.py \
-            tests/test_issue20_slice_c_privacy.py
+            paper_data_suite/module_attention_rendering.py
       - name: Exercise E2A synthetic Core scope on published 0.6.7
         shell: bash
         run: |
