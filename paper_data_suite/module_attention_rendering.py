@@ -404,15 +404,16 @@ def _format_attention_display_checked(view: AttentionDisplay) -> str:
                 lines.append(
                     "  INCOMPLETE: uninspected sources may contain more work."
                 )
-            if not row.matching_items and row.reported_items:
+            if row.state == "evaluated_items" and not row.matching_items:
+                lines.append(
+                    "  No items match these filters; source still reported attention."
+                )
+            elif row.state == "evaluated_partial" and not row.matching_items:
                 lines.append(
                     "  No inspected items match these filters; other sources may "
                     "still require attention."
-                )
-            elif row.state == "evaluated_partial" and not row.reported_items:
-                lines.append(
-                    "  No attention items confirmed in inspected sources; "
-                    "not an all-clear."
+                    if row.reported_items else
+                    "  No items confirmed in inspected sources; not an all-clear."
                 )
             for item in row.items:
                 if (
