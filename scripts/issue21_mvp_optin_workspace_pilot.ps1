@@ -112,6 +112,10 @@ try {
         if (-not $ReuseQualifiedEnvironment) {
             throw "Unexpected existing disposable pilot directory."
         }
+        $venvItem = Get-Item -LiteralPath $venv -Force
+        if ($venvItem.LinkType -in @("SymbolicLink", "Junction", "MountPoint")) {
+            throw "Cached pilot environment is redirected; refusing to run."
+        }
         if (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
             throw "Pilot cache incomplete. Remove that cache separately before retry."
         }
@@ -207,6 +211,6 @@ finally {
         Write-Host "Separate disposable environment cleaned; active Suite .venv unchanged."
     } else {
         Write-Host "Reusable pilot package environment retained outside workspace."
-        Write-Host "Active Suite .venv unchanged; no classroom data cached by Suite."
+        Write-Host "Active Suite .venv unchanged; the launcher stores no classroom data."
     }
 }
