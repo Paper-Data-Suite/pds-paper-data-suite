@@ -6,7 +6,8 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$WorkspaceRoot,
     [string]$Repo = "C:\Dev\Python\Paper-Data-Suite\pds-paper-data-suite",
-    [string]$Wheelhouse = "$HOME\Downloads\pds-issue21-wheelhouse"
+    [string]$Wheelhouse = "$HOME\Downloads\pds-issue21-wheelhouse",
+    [switch]$ReuseQualifiedEnvironment
 )
 
 $ErrorActionPreference = "Stop"
@@ -77,27 +78,78 @@ foreach ($spec in $specs) {
     $wheelPaths += $wheel
 }
 
-$scratch = Join-Path ([IO.Path]::GetTempPath()) (
-    "pds21_real_pilot_" + [guid]::NewGuid().ToString("N")
-)
-$venv = Join-Path $scratch "venv"
-New-Item -ItemType Directory -Path $scratch -Force | Out-Null
+# Reuse is opt-in, outside the district workspace and active Suite .venv.
+# A damaged or stale cached environment is refused, never silently repaired.
+$scratch = $null
+if ($ReuseQualifiedEnvironment) {
+    if ([string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) {
+        throw "LOCALAPPDATA is unavailable; cannot use a separate pilot cache."
+    }
+    $pilotRoot = Join-Path $env:LOCALAPPDATA "PaperDataSuite\Issue21Pilot\Core067"
+    if (Test-Path -LiteralPath $pilotRoot) {
+        $cacheItem = Get-Item -LiteralPath $pilotRoot -Force
+        if ($cacheItem.LinkType -in @("SymbolicLink", "Junction", "MountPoint")) {
+            throw "Pilot cache is redirected; refusing to run."
+        }
+    } else {
+        New-Item -ItemType Directory -Path $pilotRoot -Force | Out-Null
+    }
+    $venv = Join-Path $pilotRoot "venv"
+} else {
+    $scratch = Join-Path ([IO.Path]::GetTempPath()) (
+        "pds21_real_pilot_" + [guid]::NewGuid().ToString("N")
+    )
+    $venv = Join-Path $scratch "venv"
+    New-Item -ItemType Directory -Path $scratch -Force | Out-Null
+}
 $previousRoot = [Environment]::GetEnvironmentVariable("PDS_WORKSPACE_ROOT", "Process")
 $previousWheelhouse = [Environment]::GetEnvironmentVariable("PDS_ATTENTION_WHEELHOUSE", "Process")
 $previousBytecode = [Environment]::GetEnvironmentVariable("PYTHONDONTWRITEBYTECODE", "Process")
 $previousClear = [Environment]::GetEnvironmentVariable("PDS_TEACHER_DIRECT_CONSOLE_CLEAR", "Process")
 try {
-    & $base -m venv $venv
-    if ($LASTEXITCODE -ne 0) { throw "Disposable environment creation failed." }
     $python = Join-Path $venv "Scripts\python.exe"
-    $install = @(
-        "-m", "pip", "install", "--isolated", "--no-cache-dir",
-        "--only-binary=:all:"
-    ) + $wheelPaths + @("packaging>=24,<27", "cryptography>=45,<47")
-    & $python @install
-    if ($LASTEXITCODE -ne 0) { throw "Official-publisher test installation failed." }
+    if (Test-Path -LiteralPath $venv) {
+        if (-not $ReuseQualifiedEnvironment) {
+            throw "Unexpected existing disposable pilot directory."
+        }
+        if (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
+            throw "Pilot cache incomplete. Remove that cache separately before retry."
+        }
+        Write-Host "Reusing separate previously installed pilot environment." -ForegroundColor Cyan
+    } else {
+        & $base -m venv $venv
+        if ($LASTEXITCODE -ne 0) { throw "Pilot environment creation failed." }
+        $install = @(
+            "-m", "pip", "install", "--isolated", "--no-cache-dir",
+            "--only-binary=:all:"
+        ) + $wheelPaths + @("packaging>=24,<27", "cryptography>=45,<47")
+        & $python @install
+        if ($LASTEXITCODE -ne 0) { throw "Official-publisher test installation failed." }
+        if ($ReuseQualifiedEnvironment) {
+            Write-Host "Created separate reusable pilot environment." -ForegroundColor Cyan
+        }
+    }
     & $python -m pip check
-    if ($LASTEXITCODE -ne 0) { throw "Disposable dependency check failed." }
+    if ($LASTEXITCODE -ne 0) { throw "Pilot dependency check failed." }
+
+    # Every launch checks the installed Core and owner files against the four
+    # official SHA-pinned wheels, not merely an old cache manifest.
+    $checkInstalled = @'
+import sys
+from pathlib import Path
+from paper_data_suite.module_attention_installed_custody import inspect_installed_owner
+
+wheelhouse = Path(sys.argv[1])
+for owner in ("scoreform", "quillan", "concord"):
+    evidence = inspect_installed_owner(wheelhouse, owner)
+    if not evidence.payload_matched or evidence.examined != ("core", owner):
+        raise SystemExit("PDS21_PILOT installed official payload mismatch")
+print("PDS21_PILOT all_official_payloads_matched")
+'@
+    & $python -B -c $checkInstalled $Wheelhouse
+    if ($LASTEXITCODE -ne 0) {
+        throw "Pilot installed package custody failed; no classroom evaluation."
+    }
 
     $env:PDS_WORKSPACE_ROOT = $root
     $env:PDS_ATTENTION_WHEELHOUSE = $Wheelhouse
@@ -150,6 +202,11 @@ finally {
     [Environment]::SetEnvironmentVariable(
         "PDS_TEACHER_DIRECT_CONSOLE_CLEAR", $previousClear, "Process"
     )
-    Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue
-    Write-Host "Separate test environment cleaned; active Suite .venv unchanged."
+    if ($null -ne $scratch) {
+        Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Host "Separate disposable environment cleaned; active Suite .venv unchanged."
+    } else {
+        Write-Host "Reusable pilot package environment retained outside workspace."
+        Write-Host "Active Suite .venv unchanged; no classroom data cached by Suite."
+    }
 }
