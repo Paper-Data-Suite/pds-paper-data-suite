@@ -215,8 +215,9 @@ def _invoke_selected(
         if not isinstance(report, ModuleAttentionReport):
             return "result_invalid", None
         if report.notices:
-            # A partial/disputed evaluation is not an empty all-clear.
-            return "evaluated_partial", None
+            # Preserve Core-validated positive findings for the privacy-safe
+            # projection, but never mark this owner fully evaluated.
+            return "evaluated_partial", outcome
         return "evaluated", outcome
     except Exception:
         return "provider_failed", None
