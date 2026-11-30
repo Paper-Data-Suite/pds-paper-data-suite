@@ -311,7 +311,47 @@ def test_partial_notice_cannot_become_zero_attention(
     assert result.code == "selected_partial"
     assert result.display is not None
     assert result.display.evaluated_modules == 0
-    assert PRIVATE not in format_attention_display(result.display)
+    assert result.display.rows[0].state == "evaluated_partial"
+    safe = format_attention_display(result.display)
+    assert "not an all-clear" in safe
+    assert PRIVATE not in safe
+
+
+def test_partial_owner_keeps_known_positive_items_but_not_clearance(
+    synthetic_root: Path,
+) -> None:
+    def partial(owner: str, distribution: str) -> ProviderDiagnosticResult:
+        def callback(req: ModuleOperationsRequest) -> ModuleAttentionReport:
+            report = _report(owner, req)
+            return ModuleAttentionReport(
+                evaluation="evaluated",
+                summaries=report.summaries,
+                notices=(ModuleOperationsNotice(
+                    code="partial_source", summary=PRIVATE,
+                ),),
+            )
+
+        return _diag(owner, distribution, callback=callback)
+
+    result = _run(
+        synthetic_root, owners=("scoreform",), diagnose=partial,
+    )
+    assert result.code == "selected_partial"
+    assert result.owners[0].code == "evaluated_partial"
+    assert result.display is not None
+    assert result.display.evaluated_modules == 0
+    assert result.display.coverage == "none_evaluated"
+    scoreform = result.display.rows[0]
+    assert scoreform.state == "evaluated_partial"
+    assert scoreform.reported_items == 1
+    assert scoreform.items[0].owner_count == 2
+    safe = format_attention_display(result.display)
+    assert "Incomplete evaluation" in safe
+    assert "owner count: 2" in safe
+    assert "INCOMPLETE: uninspected sources" in safe
+    assert PRIVATE not in safe
+    assert "unreviewed_private_category" not in safe
+    assert "never_execute" not in safe
 
 
 def test_bad_native_callback_fails_only_its_owner(
