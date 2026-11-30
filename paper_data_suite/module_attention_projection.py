@@ -46,6 +46,7 @@ AttentionState = Literal[
     "result_invalid",
     "evaluated_empty",
     "evaluated_items",
+    "evaluated_partial",
 ]
 CoverageState = Literal["none_evaluated", "partial", "complete"]
 
@@ -188,8 +189,12 @@ def _project_invocation(
                     action=summary.action,
                 )
             )
+        # Positive findings from inspected sources remain useful even when
+        # another source was unreadable. The owner remains INCOMPLETE and
+        # never contributes to the evaluated/clearance coverage count.
         return (
-            "evaluated_items" if items else "evaluated_empty",
+            "evaluated_partial" if report.notices
+            else "evaluated_items" if items else "evaluated_empty",
             tuple(items),
             len(report.notices),
         )
