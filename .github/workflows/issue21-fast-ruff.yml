@@ -10,6 +10,11 @@ on:
       - "paper_data_suite/module_attention_selection.py"
       - "paper_data_suite/module_attention_installed_custody.py"
       - "paper_data_suite/module_attention_explicit_evaluation.py"
+      - "paper_data_suite/module_attention_projection.py"
+      - "paper_data_suite/module_attention_rendering.py"
+      - "tests/test_issue20_slice_a_projection.py"
+      - "tests/test_issue20_slice_b_rendering.py"
+      - "tests/test_issue20_slice_c_privacy.py"
       - "paper_data_suite/module_attention_session_consent.py"
       - "paper_data_suite/module_attention_teacher_consent_preview.py"
       - "paper_data_suite/module_attention_worker_protocol.py"
@@ -77,7 +82,12 @@ jobs:
             paper_data_suite/teacher_screen_display.py \
             paper_data_suite/windows_console_clear.py \
             scripts/issue21_screen_clear_probe.py \
-            tests/test_issue21_slice_mvp_screen_clear.py
+            tests/test_issue21_slice_mvp_screen_clear.py \
+            paper_data_suite/module_attention_projection.py \
+            paper_data_suite/module_attention_rendering.py \
+            tests/test_issue20_slice_a_projection.py \
+            tests/test_issue20_slice_b_rendering.py \
+            tests/test_issue20_slice_c_privacy.py
       - name: Enforce clean Ruff result
         shell: bash
         run: |
@@ -117,7 +127,12 @@ jobs:
             paper_data_suite/teacher_screen_display.py \
             paper_data_suite/windows_console_clear.py \
             scripts/issue21_screen_clear_probe.py \
-            tests/test_issue21_slice_mvp_screen_clear.py
+            tests/test_issue21_slice_mvp_screen_clear.py \
+            paper_data_suite/module_attention_projection.py \
+            paper_data_suite/module_attention_rendering.py \
+            tests/test_issue20_slice_a_projection.py \
+            tests/test_issue20_slice_b_rendering.py \
+            tests/test_issue20_slice_c_privacy.py
       - name: Install static-typing tools
         run: |
           python -m pip install \
@@ -179,7 +194,12 @@ jobs:
             paper_data_suite/teacher_screen_display.py \
             paper_data_suite/windows_console_clear.py \
             scripts/issue21_screen_clear_probe.py \
-            tests/test_issue21_slice_mvp_screen_clear.py
+            tests/test_issue21_slice_mvp_screen_clear.py \
+            paper_data_suite/module_attention_projection.py \
+            paper_data_suite/module_attention_rendering.py \
+            tests/test_issue20_slice_a_projection.py \
+            tests/test_issue20_slice_b_rendering.py \
+            tests/test_issue20_slice_c_privacy.py
       - name: Exercise E2A synthetic Core scope on published 0.6.7
         shell: bash
         run: |
@@ -204,7 +224,12 @@ jobs:
             tests/test_issue52_teacher_home.py \
             tests/test_issue52_teacher_home_journeys.py \
             paper_data_suite/teacher_screen_display.py \
-            tests/test_issue21_slice_mvp_screen_clear.py
+            tests/test_issue21_slice_mvp_screen_clear.py \
+            paper_data_suite/module_attention_projection.py \
+            paper_data_suite/module_attention_rendering.py \
+            tests/test_issue20_slice_a_projection.py \
+            tests/test_issue20_slice_b_rendering.py \
+            tests/test_issue20_slice_c_privacy.py
       - name: Download and SHA-verify exact official producer wheels
         shell: bash
         run: |
