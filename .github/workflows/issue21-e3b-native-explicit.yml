@@ -6,6 +6,11 @@ on:
       - "21-integrate-scoreform-quillan-concord-attention"
     paths:
       - "paper_data_suite/module_attention_explicit_evaluation.py"
+      - "paper_data_suite/module_attention_projection.py"
+      - "paper_data_suite/module_attention_rendering.py"
+      - "tests/test_issue20_slice_a_projection.py"
+      - "tests/test_issue20_slice_b_rendering.py"
+      - "tests/test_issue20_slice_c_privacy.py"
       - "tests/test_issue21_slice_e3b_explicit_evaluation.py"
       - "scripts/issue21_e3b_disposable_acceptance.py"
       - "tests/test_issue21_slice_e3b_disposable_acceptance.py"
