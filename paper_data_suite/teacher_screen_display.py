@@ -12,13 +12,47 @@ import shutil
 import sys
 from typing import TextIO
 
-from pds_core._teacher_terminal import supports_teacher_ansi
-
 from paper_data_suite import windows_console_clear
 
 
 def _is_windows() -> bool:
     return os.name == "nt"
+
+
+def supports_teacher_ansi(output: TextIO) -> bool:
+    """Conservative Suite-owned ANSI probe; no dependency on private Core APIs.
+
+    Never modify console mode, including in older supported Core 0.6.3.
+    Windows without confirmed VT support uses the newline fallback.
+    """
+    if os.environ.get("NO_COLOR"):
+        return False
+    term = os.environ.get("TERM", "").strip()
+    if term.casefold() == "dumb":
+        return False
+    try:
+        if not output.isatty():
+            return False
+        if not _is_windows():
+            return bool(term)
+        import ctypes
+        import msvcrt
+
+        handle = msvcrt.get_osfhandle(output.fileno())
+        if handle == -1:
+            return False
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        get_mode = kernel.GetConsoleMode
+        get_mode.argtypes = [
+            ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32),
+        ]
+        get_mode.restype = ctypes.c_int
+        mode = ctypes.c_uint32(0)
+        if not get_mode(ctypes.c_void_p(handle), ctypes.byref(mode)):
+            return False
+        return bool(mode.value & 0x0004)
+    except (AttributeError, OSError, ValueError, TypeError, ImportError):
+        return False
 
 
 def clear_teacher_screen(output: TextIO) -> bool:
