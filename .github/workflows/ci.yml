@@ -788,6 +788,31 @@ jobs:
           }
           $installedJson
 
+      - name: Verify retained canonical Attention artifacts
+        shell: python
+        run: |
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          manifest = json.loads(
+              Path("paper_data_suite/data/release_compatibility_v1.json")
+              .read_text(encoding="utf-8")
+          )
+          store = Path(os.environ["PDS_BOOTSTRAP_TARGET"]) / ".pds-attention-artifacts"
+          owners = {"core", "scoreform", "quillan", "concord"}
+          expected = set()
+          for row in manifest["components"]:
+              if row["component_id"] not in owners:
+                  continue
+              release = row["release"]
+              expected.add(release["wheel"])
+              assert hashlib.sha256(
+                  (store / release["wheel"]).read_bytes()
+              ).hexdigest() == release["sha256"]
+          assert {path.name for path in store.iterdir()} == expected
+
       - name: Prove rerun is idempotent
         shell: pwsh
         run: |
