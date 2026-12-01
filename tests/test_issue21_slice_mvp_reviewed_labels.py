@@ -14,8 +14,8 @@ import pytest
 
 from paper_data_suite.evergreen_local_registry import APPROVED_COMPONENTS
 from paper_data_suite.module_attention_label_policy import (
-    GENERIC_ATTENTION_LABEL,
     _REVIEWED_LABELS,
+    GENERIC_ATTENTION_LABEL,
     allowed_attention_label,
     label_for_attention_category,
 )
