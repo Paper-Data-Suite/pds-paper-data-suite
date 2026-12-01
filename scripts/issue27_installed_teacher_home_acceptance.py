@@ -178,19 +178,26 @@ def _validate_receipt(raw: str) -> bool:
     }
 
 
-def _download_official(wheels: Path, spec: OfficialWheel) -> bool:
+def _download_official(wheels: Path, spec: OfficialWheel) -> str:
+    """Fixed refusal code; transient connection failures may retry once."""
+    contents: bytes | None = None
+    for attempt in range(2):
+        try:
+            with urllib.request.urlopen(spec.url, timeout=45) as response:
+                contents = response.read(_MAX_WHEEL_BYTES + 1)
+            break
+        except (OSError, ValueError):
+            if attempt == 1:
+                return "network_unavailable"
+    if contents is None or not 0 < len(contents) <= _MAX_WHEEL_BYTES:
+        return "size_refused"
+    if hashlib.sha256(contents).hexdigest() != spec.digest:
+        return "digest_refused"
     try:
-        with urllib.request.urlopen(spec.url, timeout=45) as response:
-            contents = response.read(_MAX_WHEEL_BYTES + 1)
-        if (
-            not 0 < len(contents) <= _MAX_WHEEL_BYTES
-            or hashlib.sha256(contents).hexdigest() != spec.digest
-        ):
-            return False
         (wheels / spec.filename).write_bytes(contents)
-        return inspect_official_wheel(wheels, spec).status == "verified_metadata"
     except (OSError, ValueError):
-        return False
+        return "write_refused"
+    return inspect_official_wheel(wheels, spec).status
 
 
 def run_installed_acceptance(
@@ -233,8 +240,11 @@ def run_installed_acceptance(
             for owner in _OWNERS:
                 spec = _RELEASE_BY_COMPONENT[owner]
                 if allow_download:
-                    if not _download_official(wheels, spec):
-                        return "official_wheel_unverified"
+                    evidence = _download_official(wheels, spec)
+                    if evidence != "verified_metadata":
+                        # Owner and code are source-defined fixed strings, not
+                        # network or provider-controlled exception messages.
+                        return "official_wheel_" + owner + "_" + evidence
                 else:
                     assert wheelhouse is not None
                     source = wheelhouse / spec.filename
