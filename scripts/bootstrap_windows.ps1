@@ -414,6 +414,7 @@ try {
             '-I', '-m', 'paper_data_suite.bootstrap_cli',
             'artifact-requirements'
         ) + $CommonPlanArguments + @('--json')
+        if ($Apply) { $RequirementArguments += '--retain-attention' }
         $RequirementResult = Invoke-Captured `
             $InspectionPython `
             $RequirementArguments
@@ -493,6 +494,7 @@ try {
             '--constraints-path', $ConstraintsPath,
             '--json'
         )
+        if ($Apply) { $VerificationArguments += '--retain-attention' }
         $VerificationResult = Invoke-Captured `
             $InspectionPython `
             $VerificationArguments
@@ -678,7 +680,9 @@ try {
             $FinalizeArguments = @(
                 '-I', '-m', 'paper_data_suite.bootstrap_cli',
                 'finalize-environment'
-            ) + $CommonPlanArguments + @('--json')
+            ) + $CommonPlanArguments + @(
+                '--artifact-dir', $ArtifactRoot, '--json'
+            )
             $FinalizeResult = Invoke-Captured `
                 $InspectionPython `
                 $FinalizeArguments
