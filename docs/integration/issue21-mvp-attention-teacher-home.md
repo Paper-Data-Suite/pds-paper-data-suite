@@ -12,7 +12,7 @@ Teacher Home **10. Attention Needed — manual, opt-in** now opens [the dedicate
 4. Calls existing E3B **once** after confirmation. E3B independently revalidates current Core workspace/year/class, checks exact installed official wheel payloads, selects the publisher-owned provider, and isolates owner failures. It invokes **no readiness**, owner actions, grading, publication or Notes mutation.
 5. Prints only the bounded privacy-safe six-module attention report. Reports 1/6 or 3/6 coverage when appropriate; unselected, failed, unavailable, or partial owners are **unknown, never counted as zero**. No automatic startup scan, background indexing, or additional security daemons.
 
-This MVP intentionally uses **one normal explicit confirmation**, not a second challenge code. E3C1's one-shot confirmation prototype remains available for future higher-risk actions, but should **not** be stacked on a read-only-status view without a threat-model justification.
+This MVP intentionally uses **one normal explicit confirmation**, not a second challenge code. The unused E3C1 one-shot confirmation preview and E3C2 synthetic worker prototypes were **removed from the integration branch** after confirming that neither was wired into the real Teacher Home flow. Earlier experiment commits remain in Git history; no OS sandbox or extra challenge is claimed.
 
 The development handoff still requires the **exact four official wheel files** in an accessible wheelhouse (default `~/Downloads/pds-issue21-wheelhouse`, or explicitly `PDS_ATTENTION_WHEELHOUSE`). On a missing/mismatched installed Core 0.6.7 or module wheel, E3B **refuses** and Teacher Home displays a bounded installation message. This is temporary development custody, not an acceptable permanent teacher packaging experience; replace it with a streamlined Suite installer/release-embedded manifest before broader distribution.
 
@@ -24,9 +24,10 @@ The development handoff still requires the **exact four official wheel files** i
 - [x] Existing independent exact-wheel and Core B0 gates reused
 - [x] Existing #20 six-row privacy-safe rendering reused; failures remain unknown
 - [x] Local synthetic tests and existing Teacher Home regression tests in branch CI
-- [ ] Native end-to-end teacher-home flow using exact released callbacks on a synthetic Core workspace
-- [ ] Windows owner physical pilot in a **separate** qualified Suite test environment with Core 0.6.7
-- [ ] Brief teacher usability acceptance: understandable summary, return to home, no unnecessary friction
+- [x] Native end-to-end Teacher Home flow using exact released callbacks on a synthetic Core workspace (E3B CI passed)
+- [x] Windows owner physical pilot in a **separate** qualified test environment with Core 0.6.7 (reviewed category labels verified)
+- [x] Brief teacher usability acceptance: specific work categories and truthful unknowns physically verified
+- [ ] Full Q/Back cleanup and whole Teacher Home screen-clear lifecycle under the installed release (physical gate remains)
 - [ ] Release installation/upgrade path, with exact dependency pins verified and no required manual wheelhouse maintenance
 
 **Release criterion:** A teacher can open Suite, choose 10, select a class and source, confirm once, see a useful privacy-safe status, and return to Home. No forced additional security architecture work if the current audited exact-owner native callbacks meet the read-only intended behavior. A serious demonstrated data/write boundary failure is a specific blocker to fix, not an excuse for indefinite generalized security development.
