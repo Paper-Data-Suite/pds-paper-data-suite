@@ -38,10 +38,14 @@ def supports_teacher_ansi(output: TextIO) -> bool:
         import ctypes
         import msvcrt
 
-        handle = msvcrt.get_osfhandle(output.fileno())
+        get_osfhandle = getattr(msvcrt, "get_osfhandle", None)
+        loader = getattr(ctypes, "WinDLL", None)
+        if get_osfhandle is None or loader is None:
+            return False
+        handle = get_osfhandle(output.fileno())
         if handle == -1:
             return False
-        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel = loader("kernel32", use_last_error=True)
         get_mode = kernel.GetConsoleMode
         get_mode.argtypes = [
             ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32),
