@@ -200,7 +200,7 @@ def test_home_option_9_opens_readonly_controller_without_other_menu_changes(
     assert "9. Process Returned Papers — preview + consent-gated processing" in text
     assert "later slices" not in text
     assert "Notes & Tasks — not yet available" in text
-    assert "Attention Needed — not yet available" in text
+    assert "10. Attention Needed — manual, opt-in" in text
     assert text.count("Teacher Home") >= 2
 
 
