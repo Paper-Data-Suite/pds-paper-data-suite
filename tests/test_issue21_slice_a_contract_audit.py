@@ -195,13 +195,14 @@ def test_partial_with_empty_report_is_not_whole_source_clearance() -> None:
     )
     projection = _project(_invoke("scoreform", partial))
     assert [row.module_id for row in projection.modules] == list(OWNERS)
-    assert projection.for_module("scoreform").state == "evaluated_empty"
+    assert projection.for_module("scoreform").state == "evaluated_partial"
     assert projection.for_module("scoreform").notice_count == 1
-    assert projection.evaluated_modules == 1
-    assert projection.coverage == "partial"
+    assert projection.evaluated_modules == 0
+    assert projection.coverage == "none_evaluated"
     display = format_attention_display(filter_attention_projection(projection))
     assert "1 owner notice(s) omitted pending label review" in display
-    assert "Coverage: 1/6" in display
+    assert "Coverage: 0/6" in display
+    assert "INCOMPLETE: uninspected sources" in display
     assert PRIVATE not in display and PRIVATE not in repr(projection)
     assert "all clear" not in display.lower()
 
@@ -226,7 +227,8 @@ def test_each_tagged_partial_notice_is_private_and_non_authorizing(
     )
     projection = _project(result)
     row = projection.for_module(owner)
-    assert row is not None and row.state == "evaluated_empty"
+    assert row is not None and row.state == "evaluated_partial"
+    assert projection.evaluated_modules == 0
     assert row.notice_count == 1
     assert PRIVATE not in repr(projection)
     assert PRIVATE not in format_attention_display(
@@ -288,7 +290,7 @@ def test_owner_failures_are_isolated_without_raw_exceptions() -> None:
     display = format_attention_display(filter_attention_projection(projection))
     assert label_for_attention_category(
         "scoreform", "scoreform_scan_review"
-    ) == GENERIC_ATTENTION_LABEL
+    ) == "Returned-paper scans need review"
     assert PRIVATE not in display and PRIVATE not in repr(projection)
 
 
@@ -354,4 +356,4 @@ def test_slice_a_audit_matrix_is_exact_tagged_census_not_allowlist() -> None:
     ):
         assert "`" + code + "`" in doc
         owner = code.split("_")[0]
-        assert label_for_attention_category(owner, code) == GENERIC_ATTENTION_LABEL
+        assert label_for_attention_category(owner, code) != GENERIC_ATTENTION_LABEL
