@@ -21,6 +21,9 @@ from pds_core.classes import list_class_folders
 from pds_core.school_years import get_active_school_year
 from pds_core.workspace import resolve_workspace_root
 
+from paper_data_suite.attention_artifact_store import (
+    managed_attention_artifact_directory,
+)
 from paper_data_suite.module_attention_rendering import (
     AttentionDisplay,
     format_attention_display,
@@ -109,7 +112,7 @@ def _evaluate(
     wheelhouse = (
         Path(configured)
         if configured
-        else Path.home() / "Downloads" / "pds-issue21-wheelhouse"
+        else managed_attention_artifact_directory()
     )
     result = evaluate_explicit_selected_attention(
         teacher_confirmed=True,
