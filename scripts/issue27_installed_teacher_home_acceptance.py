@@ -166,7 +166,7 @@ def _validate_receipt(raw: str) -> bool:
     if len(markers) != 1 or len(markers[0]) > 512:
         return False
     try:
-        value = json.loads(markers[0])
+        value: object = json.loads(markers[0])
     except (ValueError, TypeError):
         return False
     return value == {
