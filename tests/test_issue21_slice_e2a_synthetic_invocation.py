@@ -29,7 +29,6 @@ from pds_core.workspace import ensure_workspace_root
 
 from paper_data_suite import module_attention_selection as selection
 from paper_data_suite.evergreen_local_registry import APPROVED_COMPONENTS
-from paper_data_suite.module_attention_label_policy import GENERIC_ATTENTION_LABEL
 from paper_data_suite.module_attention_projection import project_module_attention
 from paper_data_suite.module_attention_rendering import (
     filter_attention_projection,
@@ -210,7 +209,7 @@ def test_three_independent_synthetic_core_callbacks_and_six_row_privacy(
 
     view = filter_attention_projection(projection)
     row = next(item for item in view.rows if item.module_id == "scoreform")
-    assert row.items[0].category_label == GENERIC_ATTENTION_LABEL
+    assert row.items[0].category_label == "Returned-paper scans need review"
     displayed = format_attention_display(view)
     assert "Coverage: 1/6" in displayed
     assert _PRIVATE not in displayed
