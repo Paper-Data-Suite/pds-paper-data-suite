@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import json
 import os
+import secrets
 import shutil
 import tempfile
 import urllib.request
@@ -183,7 +184,10 @@ def _download_official(wheels: Path, spec: OfficialWheel) -> str:
     contents: bytes | None = None
     for attempt in range(2):
         try:
-            with urllib.request.urlopen(spec.url, timeout=45) as response:
+            # Unique query avoids stale GitHub release CDN JWT redirects.
+            # Publisher bytes are still required to match the pinned digest.
+            fresh_url = spec.url + "?pds_ci=" + secrets.token_hex(12)
+            with urllib.request.urlopen(fresh_url, timeout=45) as response:
                 contents = response.read(_MAX_WHEEL_BYTES + 1)
             break
         except (OSError, ValueError):
