@@ -67,6 +67,7 @@ for distribution, required, package in expected:
         raise SystemExit("source_shadowing_refused")
 if not any(item.name == "pds" for item in entry_points(group="console_scripts")):
     raise SystemExit("installed_pds_entry_point_missing")
+print("_PDS27_STAGE=imports_verified", flush=True)
 
 from paper_data_suite.evergreen_local_application_inventory import (
     collect_local_launch_inventory,
@@ -105,6 +106,7 @@ if "Cancelled. No attention evaluation started." not in cancelled:
     raise SystemExit("cancel_not_honored")
 if "ATTENTION — read-only module reports" in cancelled:
     raise SystemExit("cancel_invoked_evaluation")
+print("_PDS27_STAGE=cancel_verified", flush=True)
 
 text = run_home("10\n1\n4\ne\nq\n")
 for required in (
@@ -124,6 +126,7 @@ for required in (
 # for the three modules without installed providers.
 if "Coverage: 6/6" in text or "PRIVATE_" in text:
     raise SystemExit("misleading_or_private_display")
+print("_PDS27_STAGE=confirmed_verified", flush=True)
 print("_PDS27_INSTALLED_JOURNEY=" + json.dumps(
     {"installed": True, "cancelled": True, "evaluated": 3,
      "coverage": "partial", "private_text": False,
@@ -131,6 +134,19 @@ print("_PDS27_INSTALLED_JOURNEY=" + json.dumps(
     sort_keys=True, separators=(",", ":"),
 ))
 '''
+
+
+def _last_safe_stage(raw: str) -> str:
+    """Only fixed public stages; never forward raw child stderr or report."""
+    expected = {"imports_verified", "cancel_verified", "confirmed_verified"}
+    codes = [
+        line.partition("=")[2]
+        for line in raw.splitlines()
+        if line.startswith("_PDS27_STAGE=")
+    ]
+    if not codes or any(code not in expected for code in codes):
+        return "unknown"
+    return codes[-1]
 
 
 def _validate_receipt(raw: str) -> bool:
@@ -267,11 +283,12 @@ def run_installed_acceptance(
             )
             if _snapshot(root) != before:
                 return "workspace_modified"
-            if (
-                journey is None or journey.returncode != 0
-                or not _validate_receipt(journey.stdout)
-            ):
-                return "installed_teacher_journey_failed"
+            if journey is None:
+                return "installed_teacher_journey_failed_no_process"
+            if journey.returncode != 0 or not _validate_receipt(journey.stdout):
+                return "installed_teacher_journey_failed_" + _last_safe_stage(
+                    journey.stdout
+                )
             return "installed_teacher_journey_passed"
     except (OSError, ValueError, RuntimeError, KeyError):
         return "installed_qualification_unavailable"
