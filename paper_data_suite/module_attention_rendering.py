@@ -446,5 +446,5 @@ def _format_attention_display_checked(view: AttentionDisplay) -> str:
             lines.append(
                 f"  {row.notice_count} owner notice(s) omitted pending label review."
             )
-    lines.append("Unreviewed provider text, owner actions and My Tasks are not shown.")
+    lines.append("Raw provider text, owner actions and My Tasks are not shown.")
     return "\n".join(lines) + "\n"
