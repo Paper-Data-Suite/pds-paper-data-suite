@@ -58,7 +58,10 @@ jobs:
         shell: pwsh
         run: |
           Invoke-WebRequest `
-            -Uri "https://github.com/Paper-Data-Suite/pds-core/releases/download/v0.6.3/pds_core-0.6.3-py3-none-any.whl" `
+            -Uri (
+              "https://github.com/Paper-Data-Suite/pds-core/releases/download/v0.6.3/pds_core-0.6.3-py3-none-any.whl" +
+              "?pds_ci=$([guid]::NewGuid().ToString('N'))"
+            ) `
             -OutFile $env:PDS_CORE_WHEEL `
             -ErrorAction Stop
 
@@ -120,6 +123,7 @@ jobs:
           import json
           import os
           from pathlib import Path
+          import secrets
           from urllib.request import urlretrieve
 
           tooling_path = (
@@ -281,6 +285,7 @@ jobs:
           import json
           import os
           from pathlib import Path
+          import secrets
           from urllib.request import urlretrieve
 
           manifest_path = (
@@ -297,7 +302,12 @@ jobs:
                   f"https://github.com/{component['repository']}"
                   f"/releases/download/{release['tag']}/{release['wheel']}"
               )
-              urlretrieve(url, destination / release["wheel"])
+              # Cache-bust the release redirect; verify exact bytes in the
+              # independent SHA-256 compatibility-artifact gate.
+              urlretrieve(
+                  url + "?pds_ci=" + secrets.token_hex(12),
+                  destination / release["wheel"],
+              )
 
           tooling_path = (
               Path("paper_data_suite")
@@ -400,6 +410,7 @@ jobs:
           import json
           import os
           from pathlib import Path
+          import secrets
           from urllib.request import urlretrieve
 
           manifest_path = (
@@ -416,7 +427,12 @@ jobs:
                   f"https://github.com/{component['repository']}"
                   f"/releases/download/{release['tag']}/{release['wheel']}"
               )
-              urlretrieve(url, destination / release["wheel"])
+              # Cache-bust the release redirect; verify exact bytes in the
+              # independent SHA-256 compatibility-artifact gate.
+              urlretrieve(
+                  url + "?pds_ci=" + secrets.token_hex(12),
+                  destination / release["wheel"],
+              )
 
           tooling_path = (
               Path("paper_data_suite")
@@ -501,6 +517,7 @@ jobs:
           import json
           import os
           from pathlib import Path
+          import secrets
           from urllib.request import urlretrieve
 
           manifest_path = (
@@ -517,7 +534,12 @@ jobs:
                   f"https://github.com/{component['repository']}"
                   f"/releases/download/{release['tag']}/{release['wheel']}"
               )
-              urlretrieve(url, destination / release["wheel"])
+              # Cache-bust the release redirect; verify exact bytes in the
+              # independent SHA-256 compatibility-artifact gate.
+              urlretrieve(
+                  url + "?pds_ci=" + secrets.token_hex(12),
+                  destination / release["wheel"],
+              )
 
           tooling_path = (
               Path("paper_data_suite")
