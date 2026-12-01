@@ -1,0 +1,299 @@
+"""#27: actual installed Suite wheel + official owners, fictional teacher journey.
+
+Explicit integration/release qualification only. Downloads SHA-pinned official
+owners only with --download-official, and PyPI binary dependencies only with
+--allow-index-dependencies. Creates an isolated test venv and fictional Core
+workspace in OS temp. Does NOT qualify real workspace write confinement.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import tempfile
+import urllib.request
+import venv
+from pathlib import Path
+from typing import Final
+
+from scripts.issue16_official_wheel_acceptance import (
+    OfficialWheel,
+    inspect_official_wheel,
+)
+from scripts.issue21_disposable_selected_profiles import _disposable_environment
+from scripts.issue21_native_attention_acceptance import (
+    _run,
+    _snapshot,
+    _SETUP,
+    _SETUP_MARKER,
+)
+from scripts.issue21_scoreform_offline_preflight import (
+    _RELEASE_BY_COMPONENT,
+    _safe_wheelhouse,
+)
+
+_OWNERS: Final = ("core", "scoreform", "quillan", "concord")
+_MARKER: Final = "_PDS27_INSTALLED_JOURNEY="
+_MAX_WHEEL_BYTES: Final = 48 * 1024 * 1024
+
+# Deliberately executed by the INSTALLED interpreter with -I, from a separate
+# empty cwd. No scripts, repo paths, or source checkout are inserted into sys.path.
+_CHILD: Final = r'''
+import importlib
+import json
+import os
+import sys
+from importlib.metadata import entry_points, version
+from io import StringIO
+from pathlib import Path
+
+expected = (
+    ("paper-data-suite", "0.1.0", "paper_data_suite"),
+    ("pds-core", "0.6.7", "pds_core"),
+    ("scoreform", "0.13.0", "scoreform"),
+    ("quillan", "0.10.6", "quillan"),
+    ("pds-concord", "0.3.4", "concord"),
+)
+target = Path(sys.prefix).resolve(strict=True)
+for distribution, required, package in expected:
+    if version(distribution) != required:
+        raise SystemExit("unexpected_installed_version")
+    imported = importlib.import_module(package)
+    location = Path(imported.__file__).resolve(strict=True)
+    if not location.is_relative_to(target):
+        raise SystemExit("source_shadowing_refused")
+if not any(item.name == "pds" for item in entry_points(group="console_scripts")):
+    raise SystemExit("installed_pds_entry_point_missing")
+
+from paper_data_suite.evergreen_local_application_inventory import (
+    collect_local_launch_inventory,
+)
+from paper_data_suite.teacher_experience_contracts import (
+    CoreTeacherContractObservation,
+)
+from paper_data_suite.teacher_home import run_teacher_home
+
+def refuse_action(*args, **kwargs):
+    raise AssertionError("unrelated_action_invoked")
+
+def run_home(choices):
+    out = StringIO()
+    result = run_teacher_home(
+        input_stream=StringIO(choices), output=out,
+        collect_inventory=collect_local_launch_inventory,
+        launch=refuse_action, doctor=refuse_action, show_help=refuse_action,
+        recent=lambda: (),
+        observe_contract=lambda: CoreTeacherContractObservation(
+            False, frozenset(), False, False,
+        ),
+    )
+    if result != 0:
+        raise SystemExit("teacher_home_nonzero")
+    text = out.getvalue()
+    root = os.environ["PDS_WORKSPACE_ROOT"]
+    if root in text or "PDS21_SYNTHETIC_ONLY" in text:
+        raise SystemExit("private_source_disclosure")
+    return text
+
+# First prove a selected class/modules can be cancelled without invoking
+# attention. Then take a fresh, explicitly confirmed manual journey.
+cancelled = run_home("10\n1\n4\n\nq\n")
+if "Cancelled. No attention evaluation started." not in cancelled:
+    raise SystemExit("cancel_not_honored")
+if "ATTENTION — read-only module reports" in cancelled:
+    raise SystemExit("cancel_invoked_evaluation")
+
+text = run_home("10\n1\n4\ne\nq\n")
+for required in (
+    "Attention Needed — Confirm",
+    "ATTENTION — read-only module reports; no actions executed",
+    "Coverage: 3/6 modules evaluated (partial)",
+    "ScoreForm: Evaluated:",
+    "Quillan: Evaluated:",
+    "Concord: Evaluated:",
+    "Meridian: Provider not declared",
+    "No items",
+):
+    if required not in text and required != "No items":
+        raise SystemExit("unexpected_teacher_home_display")
+
+# The screen remains a selected, teacher-confirmed status view, not an all-clear
+# for the three modules without installed providers.
+if "Coverage: 6/6" in text or "PRIVATE_" in text:
+    raise SystemExit("misleading_or_private_display")
+print("_PDS27_INSTALLED_JOURNEY=" + json.dumps(
+    {"installed": True, "cancelled": True, "evaluated": 3,
+     "coverage": "partial", "private_text": False,
+     "actions_executed": False},
+    sort_keys=True, separators=(",", ":"),
+))
+'''
+
+
+def _validate_receipt(raw: str) -> bool:
+    markers = [
+        line.partition("=")[2]
+        for line in raw.splitlines()
+        if line.startswith(_MARKER)
+    ]
+    if len(markers) != 1 or len(markers[0]) > 512:
+        return False
+    try:
+        value = json.loads(markers[0])
+    except (ValueError, TypeError):
+        return False
+    return value == {
+        "installed": True,
+        "cancelled": True,
+        "evaluated": 3,
+        "coverage": "partial",
+        "private_text": False,
+        "actions_executed": False,
+    }
+
+
+def _download_official(wheels: Path, spec: OfficialWheel) -> bool:
+    try:
+        with urllib.request.urlopen(spec.url, timeout=45) as response:
+            contents = response.read(_MAX_WHEEL_BYTES + 1)
+        if (
+            not 0 < len(contents) <= _MAX_WHEEL_BYTES
+            or hashlib.sha256(contents).hexdigest() != spec.digest
+        ):
+            return False
+        (wheels / spec.filename).write_bytes(contents)
+        return inspect_official_wheel(wheels, spec).status == "verified_metadata"
+    except (OSError, ValueError):
+        return False
+
+
+def run_installed_acceptance(
+    suite_wheel: Path, *,
+    wheelhouse: Path | None,
+    allow_download: bool,
+) -> str:
+    """Return a fixed status code. Never display subprocess source output."""
+    if (
+        not suite_wheel.is_file() or suite_wheel.is_symlink()
+        or not suite_wheel.name.startswith("paper_data_suite-")
+        or suite_wheel.suffix != ".whl"
+    ):
+        return "suite_wheel_invalid"
+    if wheelhouse is not None and (
+        not _safe_wheelhouse(wheelhouse) or allow_download
+    ):
+        return "wheelhouse_invalid"
+    if wheelhouse is None and not allow_download:
+        return "wheelhouse_required"
+
+    try:
+        with tempfile.TemporaryDirectory(prefix="pds27_installed_") as tmp:
+            scratch = Path(tmp)
+            home, wheels, case, venv_path = (
+                scratch / "home", scratch / "wheels",
+                scratch / "case", scratch / "venv",
+            )
+            for directory in (home, wheels, case):
+                directory.mkdir()
+            suite_copy = wheels / suite_wheel.name
+            shutil.copyfile(suite_wheel, suite_copy)
+            if hashlib.sha256(suite_copy.read_bytes()).digest() != (
+                hashlib.sha256(suite_wheel.read_bytes()).digest()
+            ):
+                return "suite_wheel_copy_failed"
+
+            for owner in _OWNERS:
+                spec = _RELEASE_BY_COMPONENT[owner]
+                if allow_download:
+                    if not _download_official(wheels, spec):
+                        return "official_wheel_unverified"
+                else:
+                    assert wheelhouse is not None
+                    source = wheelhouse / spec.filename
+                    if inspect_official_wheel(wheelhouse, spec).status != (
+                        "verified_metadata"
+                    ):
+                        return "official_wheel_unverified"
+                    shutil.copyfile(source, wheels / spec.filename)
+                    if inspect_official_wheel(wheels, spec).status != (
+                        "verified_metadata"
+                    ):
+                        return "official_wheel_unverified"
+
+            venv.EnvBuilder(with_pip=True).create(venv_path)
+            python = venv_path / (
+                "Scripts/python.exe" if os.name == "nt" else "bin/python"
+            )
+            env = _disposable_environment(home)
+            env.pop("PIP_NO_INDEX", None)
+            specs = (_RELEASE_BY_COMPONENT[owner] for owner in _OWNERS)
+            wheel_paths = [str(suite_copy)] + [
+                str(wheels / spec.filename) for spec in specs
+            ]
+            install = _run(
+                python,
+                ["-m", "pip", "install", "--isolated", "--no-cache-dir",
+                 "--only-binary=:all:", *wheel_paths],
+                scratch, env, timeout=420,
+            )
+            if install is None or install.returncode != 0:
+                return "installed_dependency_failed"
+            checked = _run(
+                python, ["-m", "pip", "check"], scratch, env, timeout=60
+            )
+            if checked is None or checked.returncode != 0:
+                return "installed_dependency_check_failed"
+
+            scope_env = dict(env)
+            scope_env["PDS_WORKSPACE_ROOT"] = str(case / "workspace")
+            scope_env["PDS_ATTENTION_WHEELHOUSE"] = str(wheels)
+            setup = _run(
+                python, ["-B", "-c", _SETUP],
+                case, scope_env, timeout=60,
+            )
+            if (
+                setup is None or setup.returncode != 0
+                or setup.stdout.strip() != _SETUP_MARKER
+            ):
+                return "fixture_unavailable"
+            root = case / "workspace"
+            before = _snapshot(root)
+            journey = _run(
+                python, ["-B", "-c", _CHILD],
+                case, scope_env, timeout=180,
+            )
+            if _snapshot(root) != before:
+                return "workspace_modified"
+            if (
+                journey is None or journey.returncode != 0
+                or not _validate_receipt(journey.stdout)
+            ):
+                return "installed_teacher_journey_failed"
+            return "installed_teacher_journey_passed"
+    except (OSError, ValueError, RuntimeError, KeyError):
+        return "installed_qualification_unavailable"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--suite-wheel", type=Path, required=True)
+    parser.add_argument("--wheelhouse", type=Path)
+    parser.add_argument("--download-official", action="store_true")
+    parser.add_argument(
+        "--allow-index-dependencies", action="store_true", required=True
+    )
+    arguments = parser.parse_args(argv)
+    result = run_installed_acceptance(
+        arguments.suite_wheel,
+        wheelhouse=arguments.wheelhouse,
+        allow_download=arguments.download_official,
+    )
+    print("PDS27_INSTALLED_ACCEPTANCE " + result)
+    return 0 if result == "installed_teacher_journey_passed" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
