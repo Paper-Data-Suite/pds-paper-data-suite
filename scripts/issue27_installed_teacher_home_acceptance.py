@@ -214,7 +214,9 @@ def run_installed_acceptance(
 
     try:
         with tempfile.TemporaryDirectory(prefix="pds27_installed_") as tmp:
-            scratch = Path(tmp)
+            # Windows can expose TEMP via an 8.3 alias (RUNNER~1) while Core
+            # and publisher custody require identity with the canonical path.
+            scratch = Path(tmp).resolve(strict=True)
             home, wheels, case, venv_path = (
                 scratch / "home", scratch / "wheels",
                 scratch / "case", scratch / "venv",
