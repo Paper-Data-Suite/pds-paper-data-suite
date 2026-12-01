@@ -8,6 +8,8 @@ on:
       - "paper_data_suite/module_attention_explicit_evaluation.py"
       - "paper_data_suite/module_attention_projection.py"
       - "paper_data_suite/module_attention_rendering.py"
+      - "paper_data_suite/module_attention_label_policy.py"
+      - "tests/test_issue21_slice_mvp_reviewed_labels.py"
       - "tests/test_issue20_slice_a_projection.py"
       - "tests/test_issue20_slice_b_rendering.py"
       - "tests/test_issue20_slice_c_privacy.py"
