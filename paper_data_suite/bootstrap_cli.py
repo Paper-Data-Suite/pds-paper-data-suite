@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from paper_data_suite.attention_artifact_store import retain_attention_artifacts
 from paper_data_suite.bootstrap import (
     BootstrapPlan,
     BootstrapPlanningError,
@@ -176,6 +177,8 @@ def _format_plan(plan: BootstrapPlan) -> str:
 def _artifact_requirement_payload(
     manifest: ReleaseCompatibilityManifest,
     plan: BootstrapPlan,
+    *,
+    retain_attention: bool = False,
 ) -> dict[str, object]:
     tooling_rows = [
         {
@@ -201,7 +204,9 @@ def _artifact_requirement_payload(
             "sha256": item.sha256,
             "url": item.url,
         }
-        for item in required_component_artifacts(manifest, plan)
+        for item in required_component_artifacts(
+            manifest, plan, retain_attention=retain_attention
+        )
     ]
     return {
         "required_artifacts": [*tooling_rows, *component_rows],
@@ -293,6 +298,13 @@ def _installed_payload(
 
     marker_path: str | None = None
     if finalize_marker:
+        if args.artifact_dir is not None:
+            retain_attention_artifacts(
+                manifest,
+                tuple(item.component_id for item in verified),
+                args.artifact_dir,
+                args.environment_path,
+            )
         marker = EnvironmentMarkerIdentity(
             suite_version=manifest.suite.version,
             compatibility_manifest_sha256=release_compatibility_manifest_sha256(),
@@ -328,12 +340,14 @@ def _build_parser() -> argparse.ArgumentParser:
     requirements = subparsers.add_parser("artifact-requirements")
     _add_plan_arguments(requirements)
     requirements.add_argument("--json", action="store_true")
+    requirements.add_argument("--retain-attention", action="store_true")
 
     verify = subparsers.add_parser("verify-artifacts")
     _add_plan_arguments(verify)
     verify.add_argument("--artifact-dir", type=Path, required=True)
     verify.add_argument("--constraints-path", type=Path, required=True)
     verify.add_argument("--json", action="store_true")
+    verify.add_argument("--retain-attention", action="store_true")
 
     installed = subparsers.add_parser("verify-installed")
     _add_plan_arguments(installed)
@@ -342,6 +356,7 @@ def _build_parser() -> argparse.ArgumentParser:
     finalize = subparsers.add_parser("finalize-environment")
     _add_plan_arguments(finalize)
     finalize.add_argument("--json", action="store_true")
+    finalize.add_argument("--artifact-dir", type=Path)
     return parser
 
 
@@ -389,8 +404,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
 
         if args.command == "artifact-requirements":
-            requirements = required_component_artifacts(manifest, plan)
-            payload = _artifact_requirement_payload(manifest, plan)
+            requirements = required_component_artifacts(
+                manifest, plan, retain_attention=args.retain_attention
+            )
+            payload = _artifact_requirement_payload(
+                manifest, plan, retain_attention=args.retain_attention
+            )
             if args.json:
                 print(json.dumps(payload, sort_keys=True))
             else:
@@ -408,6 +427,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             manifest,
             plan,
             args.artifact_dir,
+            retain_attention=args.retain_attention,
         )
         verified = (*verified_tooling, *verified_components)
         constraints = write_pds_constraints(
