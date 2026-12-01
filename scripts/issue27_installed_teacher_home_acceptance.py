@@ -109,17 +109,19 @@ if "ATTENTION — read-only module reports" in cancelled:
 print("_PDS27_STAGE=cancel_verified", flush=True)
 
 text = run_home("10\n1\n4\ne\nq\n")
-for required in (
-    "Attention Needed — Confirm",
-    "ATTENTION — read-only module reports; no actions executed",
-    "Coverage: 3/6 modules evaluated (partial)",
-    "ScoreForm: Evaluated:",
-    "Quillan: Evaluated:",
-    "Concord: Evaluated:",
-    "Meridian: Provider not declared",
-    "No items",
-):
-    if required not in text and required != "No items":
+print("_PDS27_STAGE=confirmed_returned", flush=True)
+expected = (
+    ("confirm", "Attention Needed — Confirm"),
+    ("report", "ATTENTION — read-only module reports; no actions executed"),
+    ("coverage", "Coverage: 3/6 modules evaluated (partial)"),
+    ("scoreform", "ScoreForm: Evaluated:"),
+    ("quillan", "Quillan: Evaluated:"),
+    ("concord", "Concord: Evaluated:"),
+    ("meridian", "Meridian: Provider not declared"),
+)
+for name, fragment in expected:
+    if fragment not in text:
+        print("_PDS27_STAGE=missing_" + name, flush=True)
         raise SystemExit("unexpected_teacher_home_display")
 
 # The screen remains a selected, teacher-confirmed status view, not an all-clear
@@ -138,7 +140,12 @@ print("_PDS27_INSTALLED_JOURNEY=" + json.dumps(
 
 def _last_safe_stage(raw: str) -> str:
     """Only fixed public stages; never forward raw child stderr or report."""
-    expected = {"imports_verified", "cancel_verified", "confirmed_verified"}
+    expected = {
+        "imports_verified", "cancel_verified", "confirmed_returned",
+        "confirmed_verified", "missing_confirm", "missing_report",
+        "missing_coverage", "missing_scoreform", "missing_quillan",
+        "missing_concord", "missing_meridian",
+    }
     codes = [
         line.partition("=")[2]
         for line in raw.splitlines()
