@@ -11,6 +11,7 @@ from scripts.issue27_installed_teacher_home_acceptance import (
     _OWNERS,
     _validate_receipt,
     run_installed_acceptance,
+    run_managed_bootstrap_acceptance,
 )
 
 
@@ -69,3 +70,9 @@ def test_invalid_artifacts_refuse_before_any_download_or_venv(
     assert run_installed_acceptance(
         candidate, wheelhouse=None, allow_download=False
     ) == "wheelhouse_required"
+
+
+def test_managed_journey_refuses_uninstalled_target(tmp_path: Path) -> None:
+    assert run_managed_bootstrap_acceptance(tmp_path) == (
+        "managed_environment_invalid"
+    )

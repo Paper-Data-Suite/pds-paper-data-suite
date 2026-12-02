@@ -204,6 +204,68 @@ def _download_official(wheels: Path, spec: OfficialWheel) -> str:
     return inspect_official_wheel(wheels, spec).status
 
 
+def _run_teacher_journey(
+    python: Path, case: Path, scope_env: dict[str, str],
+) -> str:
+    setup = _run(
+        python, ["-B", "-c", _SETUP],
+        case, scope_env, timeout=60,
+    )
+    if (
+        setup is None or setup.returncode != 0
+        or setup.stdout.strip() != _SETUP_MARKER
+    ):
+        return "fixture_unavailable"
+    root = case / "workspace"
+    before = _snapshot(root)
+    journey = _run(
+        python, ["-B", "-c", _CHILD],
+        case, scope_env, timeout=180,
+    )
+    if _snapshot(root) != before:
+        return "workspace_modified"
+    if journey is None:
+        return "installed_teacher_journey_failed_no_process"
+    if journey.returncode != 0 or not _validate_receipt(journey.stdout):
+        return "installed_teacher_journey_failed_" + _last_safe_stage(
+            journey.stdout
+        )
+    return "installed_teacher_journey_passed"
+
+def run_managed_bootstrap_acceptance(environment: Path) -> str:
+    """Exercise an explicitly supplied bootstrap target using fictional records."""
+    try:
+        root = environment.resolve(strict=True)
+        python = root / (
+            "Scripts/python.exe" if os.name == "nt" else "bin/python"
+        )
+        if (
+            not python.is_file()
+            or not (root / "pyvenv.cfg").is_file()
+            or not (root / ".pds-suite-environment.json").is_file()
+        ):
+            return "managed_environment_invalid"
+        store = root / ".pds-attention-artifacts"
+        if not _safe_wheelhouse(store):
+            return "managed_artifacts_unavailable"
+        for owner in _OWNERS:
+            spec = _RELEASE_BY_COMPONENT[owner]
+            if inspect_official_wheel(store, spec).status != "verified_metadata":
+                return "managed_artifacts_unverified"
+        with tempfile.TemporaryDirectory(prefix="pds27_managed_") as tmp:
+            scratch = Path(tmp).resolve(strict=True)
+            home, case = scratch / "home", scratch / "case"
+            home.mkdir()
+            case.mkdir()
+            env = _disposable_environment(home)
+            env["PDS_WORKSPACE_ROOT"] = str(case / "workspace")
+            # Deliberately no PDS_ATTENTION_WHEELHOUSE. The installed Suite
+            # must discover its own retained release artifacts.
+            return _run_teacher_journey(python, case, env)
+    except (OSError, ValueError, RuntimeError, KeyError):
+        return "managed_qualification_unavailable"
+
+
 def run_installed_acceptance(
     suite_wheel: Path, *,
     wheelhouse: Path | None,
@@ -289,30 +351,7 @@ def run_installed_acceptance(
             scope_env = dict(env)
             scope_env["PDS_WORKSPACE_ROOT"] = str(case / "workspace")
             scope_env["PDS_ATTENTION_WHEELHOUSE"] = str(wheels)
-            setup = _run(
-                python, ["-B", "-c", _SETUP],
-                case, scope_env, timeout=60,
-            )
-            if (
-                setup is None or setup.returncode != 0
-                or setup.stdout.strip() != _SETUP_MARKER
-            ):
-                return "fixture_unavailable"
-            root = case / "workspace"
-            before = _snapshot(root)
-            journey = _run(
-                python, ["-B", "-c", _CHILD],
-                case, scope_env, timeout=180,
-            )
-            if _snapshot(root) != before:
-                return "workspace_modified"
-            if journey is None:
-                return "installed_teacher_journey_failed_no_process"
-            if journey.returncode != 0 or not _validate_receipt(journey.stdout):
-                return "installed_teacher_journey_failed_" + _last_safe_stage(
-                    journey.stdout
-                )
-            return "installed_teacher_journey_passed"
+            return _run_teacher_journey(python, case, scope_env)
     except (OSError, ValueError, RuntimeError, KeyError):
         return "installed_qualification_unavailable"
 
