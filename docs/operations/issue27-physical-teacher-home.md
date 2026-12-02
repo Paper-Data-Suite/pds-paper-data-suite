@@ -3,8 +3,11 @@
 Use the ordinary release bootstrap and installed `pds.exe` on the actual
 teacher devices. The pilot creates a new OS-temporary environment and a
 fictional class; it does not activate or upgrade the classroom environment.
-It downloads official pinned components and binary dependencies during the
-explicit installation, verifies the managed Attention artifact store, and
+It downloads and authenticates official pinned component and tooling wheels
+into its own temporary artifact directory, then invokes the same caller-supplied
+artifact-directory bootstrap path qualified in CI. No manually curated
+wheelhouse is required. It installs binary dependencies, verifies the managed
+Attention artifact store, and
 runs the previously qualified synthetic Attention journey before opening the
 actual terminal application. No development wheelhouse override is supplied.
 The parent process environment is not modified. This is a trusted-host
@@ -28,8 +31,8 @@ python -m scripts.issue27_physical_teacher_home --architecture win-arm64
 
 A wrong-architecture interpreter refuses before installation. Do not use
 emulated x64 Python as evidence of ARM64 qualification. If the required native
-interpreter or binary dependency is unavailable, report that blocker rather
-than changing the existing teacher environment. The runner requires `build`
+interpreter or binary dependency is unavailable, report the bounded
+failure diagnostic rather than changing the existing teacher environment. The runner requires `build`
 in the selected development interpreter; do not install it into the managed
 classroom environment.
 

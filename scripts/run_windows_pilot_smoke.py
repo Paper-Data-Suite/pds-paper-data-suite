@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -97,7 +98,8 @@ def _download_release_artifacts(
             f"/releases/download/{release.tag}/{release.wheel}"
         )
         component_path = component_dir / release.wheel
-        _download(url, component_path)
+        # Avoid stale GitHub release-CDN redirects; hashes remain authoritative.
+        _download(url + "?pds_ci=" + secrets.token_hex(12), component_path)
         observed = _sha256(component_path)
         if observed != release.sha256:
             raise WindowsPilotSmokeError(

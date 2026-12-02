@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 import sysconfig
@@ -18,6 +19,7 @@ from scripts.issue27_installed_teacher_home_acceptance import (
 from scripts.run_windows_pilot_smoke import (
     WindowsPilotSmokeError,
     _candidate_wheel,
+    _download_release_artifacts,
     _powershell,
     _run,
     _sha256,
@@ -41,28 +43,36 @@ def run_physical_pilot(repo: Path, architecture: str) -> int:
         target = scratch / "managed"
         case = scratch / "case"
         home = scratch / "home"
-        for directory in (dist, case, home):
+        components = scratch / "components"
+        artifacts = scratch / "artifacts"
+        for directory in (dist, case, home, components, artifacts):
             directory.mkdir()
         env = _disposable_environment(home)
+        install_env = dict(env)
+        install_env.pop("PIP_NO_INDEX", None)
         env["PDS_WORKSPACE_ROOT"] = str(case / "workspace")
 
         print("Building candidate wheel from the selected checkout.", flush=True)
         _run(
             (sys.executable, "-m", "build", "--wheel", "--outdir", str(dist)),
-            cwd=repo,
+            cwd=repo, env=install_env,
         )
         wheel = _candidate_wheel(dist)
         digest = _sha256(wheel)
+        print("Downloading and authenticating exact release artifacts.", flush=True)
+        _download_release_artifacts(components, artifacts)
         print("Installing exact composition in temporary storage.", flush=True)
         _run(
             (
-                _powershell(), "-NoProfile", "-ExecutionPolicy", "Bypass",
+                shutil.which("pwsh.exe") or _powershell(),
+                "-NoProfile", "-ExecutionPolicy", "Bypass",
                 "-File", str(repo / "scripts" / "bootstrap_windows.ps1"),
                 "-SuiteWheel", str(wheel), "-SuiteWheelSha256", digest,
                 "-PythonExe", sys.executable, "-EnvironmentPath", str(target),
+                "-ArtifactDirectory", str(artifacts),
                 "-AllComponents", "-Apply", "-Yes",
             ),
-            cwd=case,
+            cwd=case, env=install_env,
             timeout=1200.0,
         )
         python = target / "Scripts" / "python.exe"
@@ -119,8 +129,10 @@ def main(argv: list[str] | None = None) -> int:
         return run_physical_pilot(
             Path(__file__).resolve().parents[1], args.architecture
         )
-    except (OSError, WindowsPilotSmokeError):
-        print("PHYSICAL PILOT FAILED: build, bootstrap or console unavailable.")
+    except (OSError, WindowsPilotSmokeError) as error:
+        # These commands use only candidate artifacts and fictional records.
+        # Preserve the bounded command diagnostics for the maintainer.
+        print(f"PHYSICAL PILOT FAILED: {error}", file=sys.stderr)
         return 1
 
 
