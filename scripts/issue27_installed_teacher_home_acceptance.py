@@ -359,18 +359,28 @@ def run_installed_acceptance(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suite-wheel", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--suite-wheel", type=Path)
+    mode.add_argument("--managed-environment", type=Path)
     parser.add_argument("--wheelhouse", type=Path)
     parser.add_argument("--download-official", action="store_true")
-    parser.add_argument(
-        "--allow-index-dependencies", action="store_true", required=True
-    )
+    parser.add_argument("--allow-index-dependencies", action="store_true")
     arguments = parser.parse_args(argv)
-    result = run_installed_acceptance(
-        arguments.suite_wheel,
-        wheelhouse=arguments.wheelhouse,
-        allow_download=arguments.download_official,
-    )
+    if arguments.managed_environment is not None:
+        if (
+            arguments.wheelhouse is not None or arguments.download_official
+            or arguments.allow_index_dependencies
+        ):
+            parser.error("managed acceptance does not accept download options")
+        result = run_managed_bootstrap_acceptance(arguments.managed_environment)
+    else:
+        if not arguments.allow_index_dependencies:
+            parser.error("disposable installation requires --allow-index-dependencies")
+        result = run_installed_acceptance(
+            arguments.suite_wheel,
+            wheelhouse=arguments.wheelhouse,
+            allow_download=arguments.download_official,
+        )
     print("PDS27_INSTALLED_ACCEPTANCE " + result)
     return 0 if result == "installed_teacher_journey_passed" else 1
 

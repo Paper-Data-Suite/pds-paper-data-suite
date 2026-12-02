@@ -814,20 +814,13 @@ jobs:
           assert {path.name for path in store.iterdir()} == expected
 
       - name: Exercise Attention Needed in ordinary bootstrap installation
-        shell: python
+        shell: pwsh
         run: |
-          import os
-          from pathlib import Path
-          from scripts.issue27_installed_teacher_home_acceptance import (
-              run_managed_bootstrap_acceptance,
-          )
-
-          status = run_managed_bootstrap_acceptance(
-              Path(os.environ["PDS_BOOTSTRAP_TARGET"])
-          )
-          print("PDS27_MANAGED_ACCEPTANCE", status)
-          if status != "installed_teacher_journey_passed":
-              raise SystemExit(1)
+          python -m scripts.issue27_installed_teacher_home_acceptance `
+            --managed-environment "$env:PDS_BOOTSTRAP_TARGET"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Managed bootstrap teacher journey did not qualify."
+          }
 
       - name: Prove rerun is idempotent
         shell: pwsh

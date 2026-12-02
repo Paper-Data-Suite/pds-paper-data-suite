@@ -721,13 +721,17 @@ def _assert_configured_doctor(output: str) -> None:
         "Core academic registry status public contract is available.",
         "Core failure-isolated provider diagnostics are available.",
         "Core module-operations contract v1 is available.",
-        "No suite-qualified module readiness provider is available.",
+        "A module-operations provider is suite-declared, but readiness "
+        "evaluation is outside this v0.1.0 qualification step.",,
         "Routing provider concord satisfies the active Core contract.",
         "Routing provider quillan satisfies the active Core contract.",
         "Routing provider scoreform satisfies the active Core contract.",
         "Publication provider concord satisfies the active Core contract.",
         "Publication provider quillan satisfies the active Core contract.",
         "Publication provider scoreform satisfies the active Core contract.",
+        "Module-Operations provider concord satisfies the active Core contract.",
+        "Module-Operations provider quillan satisfies the active Core contract.",
+        "Module-Operations provider scoreform satisfies the active Core contract.",
     )
     missing = tuple(fragment for fragment in required if fragment not in output)
     if missing:
