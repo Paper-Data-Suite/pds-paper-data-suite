@@ -232,6 +232,7 @@ def _run_teacher_journey(
         )
     return "installed_teacher_journey_passed"
 
+
 def run_managed_bootstrap_acceptance(environment: Path) -> str:
     """Exercise an explicitly supplied bootstrap target using fictional records."""
     try:

@@ -249,7 +249,9 @@ def test_duplicate_distribution_fails() -> None:
     concord = _component(data, "concord")
     scoreform = _component(data, "scoreform")
     scoreform["distribution"] = concord["distribution"]
-    scoreform["release"]["wheel"] = "pds_concord-0.10.0-py3-none-any.whl"
+    scoreform["release"]["wheel"] = (
+        f"pds_concord-{scoreform['version']}-py3-none-any.whl"
+    )
 
     with pytest.raises(
         CompatibilityManifestError,
@@ -321,7 +323,7 @@ def test_suite_distribution_cannot_be_component_row() -> None:
     component = _component(data, "scoreform")
     component["distribution"] = "paper-data-suite"
     component["release"]["wheel"] = (
-        "paper_data_suite-0.10.0-py3-none-any.whl"
+        f"paper_data_suite-{component['version']}-py3-none-any.whl"
     )
 
     with pytest.raises(
