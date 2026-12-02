@@ -23,6 +23,7 @@ _ALLOWED_ENTRY_POINT_GROUPS = (
     "console_scripts",
     "paper_data_suite.modules",
     "paper_data_suite.publication_producers",
+    "paper_data_suite.module_operations",
 )
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 

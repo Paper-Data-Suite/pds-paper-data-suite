@@ -18,9 +18,9 @@ def test_current_manifest_drives_expected_launchable_composition() -> None:
         "vitrine",
     )
     assert tuple(item.version for item in applications) == (
-        "0.2.0",
-        "0.9.0",
-        "0.10.0",
+        "0.3.4",
+        "0.10.6",
+        "0.13.0",
         "0.2.0",
     )
 

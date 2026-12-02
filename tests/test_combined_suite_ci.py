@@ -33,9 +33,9 @@ def test_combined_ci_is_manifest_driven_and_authenticates_artifacts() -> None:
     assert "releases/download/{release['tag']}/{release['wheel']}" in block
     assert "scripts/verify_compatibility_artifacts.py" in block
     assert "--artifact-dir" in block
-    assert "pds_concord-0.2.0" not in block
-    assert "quillan-0.9.0" not in block
-    assert "scoreform-0.10.0" not in block
+    assert "pds_concord-0.3.4" not in block
+    assert "quillan-0.10.6" not in block
+    assert "scoreform-0.13.0" not in block
     assert "pds_vitrine-0.2.0" not in block
 
 

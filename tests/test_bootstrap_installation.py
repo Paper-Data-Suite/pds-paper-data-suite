@@ -106,7 +106,7 @@ def test_mismatched_unselected_known_pds_distribution_fails() -> None:
 
     with pytest.raises(
         BootstrapInstallationError,
-        match="exact suite-qualified version is 0.10.0",
+        match="exact suite-qualified version is 0.13.0",
     ):
         verify_installed_composition(
             manifest,

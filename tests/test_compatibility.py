@@ -69,25 +69,25 @@ def test_manifest_qualifies_exact_audited_published_releases() -> None:
 
     assert tuple(by_id) == EXPECTED_COMPONENT_IDS
     core = by_id["core"]
-    assert core.version == "0.6.3"
+    assert core.version == "0.6.7"
     assert core.requires_python == ">=3.11"
-    assert core.release.tag == "v0.6.3"
-    assert core.release.wheel == "pds_core-0.6.3-py3-none-any.whl"
+    assert core.release.tag == "v0.6.7"
+    assert core.release.wheel == "pds_core-0.6.7-py3-none-any.whl"
     assert core.release.sha256 == (
-        "98d7596ce0eed26e4d56a17bbbbd644d"
-        "b3014259b56a45783a173fe8237af5e5"
+        "f2e6cc3ce38683a9eb574782a6f61369"
+        "be0f237ed4d19dd3e6a3fd55596dd0dd"
     )
     assert by_id["scoreform"].release.sha256 == (
-        "04c79c9b884040e3fc32b2551a4ad4fa"
-        "6c63d4d04f1094b648e223bbb3c076d0"
+        "4a4d158fda6e899f1835f3312ca82916"
+        "22e2b1c7da219b349adf5e88b9b7c9b7"
     )
     assert by_id["quillan"].release.sha256 == (
-        "4e3bf92287d1a140a6edc062abcb759c"
-        "02eb811c9ba4e2212e9c4878d3a07f1c"
+        "7dbe975c969e60cfda9a8489154450f9"
+        "5c4dc58a8d75afcfad92e7a3c026afbb"
     )
     assert by_id["concord"].release.sha256 == (
-        "e7f0171e8fd54eaa6ab0fd71580378bd"
-        "d5ee8577a686890cd470dac83f7a619e"
+        "35fbebf4338420c83047f0cb4a09d06b"
+        "22bb493abf4d67e6082e59ae4fc35b23"
     )
     assert by_id["vitrine"].release.sha256 == (
         "a2c50b997abab7e4b32c2a8bc434990e"
@@ -396,3 +396,19 @@ def test_manifest_models_are_immutable() -> None:
 
     with pytest.raises(AttributeError):
         manifest.suite.version = "0.1.0"  # type: ignore[misc]
+
+
+def test_manifest_declares_exact_attention_operations() -> None:
+    manifest = load_release_compatibility_manifest()
+    expected = {"concord", "quillan", "scoreform"}
+    observed = {
+        row.component_id: (entry.name, entry.target)
+        for row in manifest.components
+        for entry in row.entry_points
+        if entry.group == "paper_data_suite.module_operations"
+    }
+    assert set(observed) == expected
+    for owner in expected:
+        assert observed[owner] == (
+            owner, f"{owner}.pds_operations:get_module_operations_profile"
+        )

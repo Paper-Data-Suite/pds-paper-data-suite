@@ -35,6 +35,7 @@ _ALLOWED_ENTRY_POINT_GROUPS: Final = (
     "console_scripts",
     "paper_data_suite.modules",
     "paper_data_suite.publication_producers",
+    "paper_data_suite.module_operations",
 )
 _ALLOWED_PREREQUISITE_KINDS: Final = frozenset({"command"})
 _ALLOWED_PLATFORMS: Final = frozenset({"windows", "linux", "macos"})
@@ -403,6 +404,9 @@ def _parse_entry_points(
     component_id: str,
 ) -> tuple[EntryPointExpectation, ...]:
     data = _expect_object(value, f"component {component_id!r} entry_points")
+    # Older v1 manifests may omit the new group; that declares no operations.
+    if "paper_data_suite.module_operations" not in data:
+        data = {**data, "paper_data_suite.module_operations": {}}
     _expect_keys(
         data,
         required=frozenset(_ALLOWED_ENTRY_POINT_GROUPS),
