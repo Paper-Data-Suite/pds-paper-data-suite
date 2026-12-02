@@ -375,7 +375,9 @@ def main(argv: list[str] | None = None) -> int:
         result = run_managed_bootstrap_acceptance(arguments.managed_environment)
     else:
         if not arguments.allow_index_dependencies:
-            parser.error("disposable installation requires --allow-index-dependencies")
+            parser.error(
+                "disposable installation requires --allow-index-dependencies"
+            )
         result = run_installed_acceptance(
             arguments.suite_wheel,
             wheelhouse=arguments.wheelhouse,
