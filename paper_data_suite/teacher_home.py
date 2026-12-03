@@ -398,6 +398,18 @@ def _recent_screen(
         output.write("Choose a listed application, B, M, or Q.\n")
 
 
+def _wait_on_diagnostic_result(input_stream: TextIO, output: TextIO) -> bool:
+    """Keep the result visible until the teacher explicitly leaves it."""
+    while True:
+        output.write("\nEnter / B / M: Teacher Home   Q: Quit Suite\n")
+        entered = _choice(input_stream, output)
+        if entered is None or _navigation(entered, at_home=False) == "quit":
+            return True
+        if entered == "" or _navigation(entered, at_home=False) == "home":
+            return False
+        output.write("Choose Enter, B, M, or Q.\n")
+
+
 def _diagnostic_screen(
     *,
     input_stream: TextIO,
@@ -425,11 +437,11 @@ def _diagnostic_screen(
                 output.write("Doctor interrupted; returning to Teacher Home.\n")
                 return False
             output.write(f"Doctor completed (status {code}).\n")
-            return False
+            return _wait_on_diagnostic_result(input_stream, output)
         if choice == "2":
             header.print("Command-Line Help", output=output)
             show_help()
-            return False
+            return _wait_on_diagnostic_result(input_stream, output)
         output.write("Choose 1, 2, B, M, or Q.\n")
 
 

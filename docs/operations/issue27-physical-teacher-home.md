@@ -50,9 +50,11 @@ classroom environment.
    Quit each owner's own menu normally; verify real return to Home and no
    launcher/settings failure. Do not create records in the owner menus.
    Recent Applications should reflect the applications just opened.
-5. Use Help & Diagnostics (12), review doctor, then return to Home. If Poppler
-   is missing, report the actual warning separately; do not claim physical
-   scanner/printing acceptance.
+5. Use Help & Diagnostics (12), select 1, and review Doctor. The result
+   must remain visible until Enter, B, M or Q. Press Enter to return to
+   Home. Repeat with option 2 (command-line help) and verify it remains
+   visible too. If Poppler is missing, report the warning separately;
+   do not claim physical scanner/printing acceptance.
 6. Q exits Suite normally and returns to the original PowerShell session.
    Confirm the pre-existing environment and workspace selection are unchanged.
    Report the printed interpreter, wheel SHA-256 and exit markers together
