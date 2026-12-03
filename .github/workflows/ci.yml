@@ -479,6 +479,41 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Provision Poppler for native PDF producer acceptance
+        shell: pwsh
+        run: |
+          # Bootstrap intentionally does not install external executables.
+          # ScoreForm's real retained-PDF handler requires both commands.
+          if (-not (Get-Command pdfinfo.exe -ErrorAction SilentlyContinue) -or
+              -not (Get-Command pdftoppm.exe -ErrorAction SilentlyContinue)) {
+            choco install poppler --yes --no-progress
+            if ($LASTEXITCODE -ne 0) {
+              throw "Poppler provisioning failed."
+            }
+            $env:Path = (
+              $env:Path,
+              [Environment]::GetEnvironmentVariable("Path", "Machine"),
+              [Environment]::GetEnvironmentVariable("Path", "User")
+            ) -join ";"
+            if (-not (Get-Command pdfinfo.exe -ErrorAction SilentlyContinue) -or
+                -not (Get-Command pdftoppm.exe -ErrorAction SilentlyContinue)) {
+              $packageRoot = Join-Path $env:ChocolateyInstall "lib/poppler/tools"
+              $bin = Get-ChildItem -LiteralPath $packageRoot -Filter pdfinfo.exe -File -Recurse |
+                Where-Object {
+                  Test-Path (Join-Path $_.DirectoryName "pdftoppm.exe")
+                } | Select-Object -First 1 -ExpandProperty DirectoryName
+              if (-not $bin) {
+                throw "Poppler executable directory unavailable."
+              }
+              $env:Path = "$bin;$env:Path"
+            }
+          }
+          foreach ($command in @("pdfinfo.exe", "pdftoppm.exe")) {
+            $executable = Get-Command $command -CommandType Application -ErrorAction Stop
+            Split-Path -Parent $executable.Source |
+              Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+
       - name: Configure bootstrap acceptance paths
         shell: pwsh
         run: |

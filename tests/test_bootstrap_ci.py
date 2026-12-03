@@ -180,3 +180,16 @@ def test_validate_and_combined_smokes_receive_qualified_release_tooling() -> Non
 
     assert "pip-*.whl" in combined
     assert "--release-tool-wheel" in combined
+
+
+def test_managed_native_paper_gate_provisions_poppler_first() -> None:
+    text = _workflow_text()
+    block = text[text.index("  bootstrap-windows:") :]
+    provision = block.index("Provision Poppler for native PDF producer acceptance")
+    rehearsal = block.index(
+        "Rehearse native returned-paper custody in managed composition"
+    )
+    assert provision < rehearsal
+    assert "choco install poppler --yes --no-progress" in block
+    assert '"pdfinfo.exe", "pdftoppm.exe"' in block
+    assert "$env:GITHUB_PATH" in block

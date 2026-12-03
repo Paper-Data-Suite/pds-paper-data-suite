@@ -7,6 +7,7 @@ checkout. Never grants live admission, and never opens a real workspace.
 from __future__ import annotations
 
 import argparse
+import shutil
 import sys
 import sysconfig
 from importlib import metadata
@@ -74,6 +75,13 @@ def main() -> int:
             _MANAGED_NATIVE_CONTRACT
         ):
             print(f"PDS27_NATIVE_DEPENDENCY={distribution}=={version}")
+        stage = "external_prerequisites"
+        for command in ("pdfinfo", "pdftoppm"):
+            if shutil.which(command) is None:
+                raise wheels.WheelQualificationError(
+                    f"required Poppler command unavailable: {command}"
+                )
+            print(f"PDS27_EXTERNAL_PREREQUISITE={command}:available")
         stage = "profiles"
         from pds_core.module_profiles import build_module_registry
 

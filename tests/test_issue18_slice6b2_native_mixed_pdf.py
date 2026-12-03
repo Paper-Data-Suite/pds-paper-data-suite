@@ -118,3 +118,36 @@ def test_dispatch_cancel_never_claims_approval(probe: ModuleType) -> None:
     decision = probe._cancel_dispatch(review)
     assert decision.decision == "cancel"
     assert decision.challenge == "challenge"
+
+
+def test_synthetic_dispatch_diagnostic_keeps_error_messages_private(
+    probe: ModuleType,
+) -> None:
+    from pds_core.module_dispatch import RouteDispatchFailure
+
+    error = RuntimeError("private synthetic path")
+    error.__cause__ = ValueError("private synthetic answer")
+    failure = RouteDispatchFailure(
+        request=SimpleNamespace(source_page_number=1), error=error
+    )
+    report = SimpleNamespace(
+        status="uncertain", reason="none", attempted_pages=2,
+        report=SimpleNamespace(sources=[
+            SimpleNamespace(pages=[
+                SimpleNamespace(
+                    page_number=1, status="uncertain",
+                    failure_category="processing_error",
+                ),
+                SimpleNamespace(
+                    page_number=2, status="handler_returned",
+                    failure_category=None,
+                ),
+            ])
+        ]),
+    )
+    message = probe._synthetic_dispatch_diagnostic(report, [failure])
+    assert "attempted=2" in message
+    assert "1:uncertain:processing_error" in message
+    assert "2:handler_returned:none" in message
+    assert "1:RuntimeError>ValueError" in message
+    assert "private" not in message
