@@ -122,14 +122,16 @@ def _isolated_supported_runtime() -> bool:
     )
 
 
-def _native_versions_and_symbols() -> tuple[tuple[str, str], ...]:
+def _native_versions_and_symbols(
+    contract: tuple[tuple[str, str, str, str], ...] = _NATIVE_CONTRACT,
+) -> tuple[tuple[str, str], ...]:
     """Check exact rehearsal dependency ranges and native import surface.
 
     An imported symbol is not a successful scan. The caller is responsible for
     running full native synthetic PDF acceptance in a disposable environment.
     """
     observed: list[tuple[str, str]] = []
-    for distribution, specifier, module_name, symbol in _NATIVE_CONTRACT:
+    for distribution, specifier, module_name, symbol in contract:
         version = metadata.version(distribution)
         if Version(version) not in SpecifierSet(specifier):
             raise RuntimeProbeError("native dependency version unqualified")

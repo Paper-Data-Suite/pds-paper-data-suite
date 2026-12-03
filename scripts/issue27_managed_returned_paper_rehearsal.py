@@ -26,6 +26,13 @@ _CANDIDATES = (
     ),
     *wheels.OFFICIAL_WHEELS[1:],
 )
+# Match Concord 0.3.4's declared native dependencies. This contract is
+# qualification-only until actual installed E2E acceptance is established.
+_MANAGED_NATIVE_CONTRACT = (
+    ("pypdfium2", ">=4.30,<5", "pypdfium2", "PdfDocument"),
+    ("zxing-cpp", ">=3.1.1,<4", "zxingcpp", "read_barcodes"),
+    ("Pillow", ">=11,<13", "PIL.Image", "open"),
+)
 _EXPECTED = {
     "pds-core": "0.6.7",
     "scoreform": "0.13.0",
@@ -63,7 +70,10 @@ def main() -> int:
             args.wheelhouse, specifications=_CANDIDATES,
         )
         stage = "native_dependencies"
-        _native_versions_and_symbols()
+        for distribution, version in _native_versions_and_symbols(
+            _MANAGED_NATIVE_CONTRACT
+        ):
+            print(f"PDS27_NATIVE_DEPENDENCY={distribution}=={version}")
         stage = "profiles"
         from pds_core.module_profiles import build_module_registry
 
