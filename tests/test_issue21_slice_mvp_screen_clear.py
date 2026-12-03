@@ -132,7 +132,7 @@ def test_opted_in_powershell_pipe_clears_attached_console(
     assert piped.getvalue() == ""
 
 
-def test_direct_console_requires_explicit_pilot_opt_in(
+def test_redirected_console_requires_explicit_pilot_opt_in(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     piped = Console(terminal=False)
@@ -185,3 +185,50 @@ def test_unavailable_attached_console_refuses_without_ansi_leak(
     )
     assert not screen.clear_teacher_screen(piped)
     assert piped.getvalue() == ""
+
+
+@pytest.mark.parametrize("no_color", [False, True])
+def test_real_windows_stdout_clears_natively_by_default(
+    monkeypatch: pytest.MonkeyPatch, no_color: bool,
+) -> None:
+    out = Console()
+    calls: list[str] = []
+    monkeypatch.setattr(screen, "sys", SimpleNamespace(stdout=out))
+    monkeypatch.setattr(screen, "_is_windows", lambda: True)
+    monkeypatch.setattr(os, "isatty", lambda fd: fd == 42)
+    monkeypatch.delenv("PDS_TEACHER_DIRECT_CONSOLE_CLEAR", raising=False)
+    if no_color:
+        monkeypatch.setenv("NO_COLOR", "1")
+    else:
+        monkeypatch.delenv("NO_COLOR", raising=False)
+
+    def native_clear() -> bool:
+        calls.append("native")
+        return True
+
+    def forbidden(_: object) -> bool:
+        raise AssertionError("Native clear should not need ANSI or blank lines")
+
+    monkeypatch.setattr(
+        windows_console_clear, "clear_attached_windows_console", native_clear,
+    )
+    monkeypatch.setattr(screen, "supports_teacher_ansi", forbidden)
+    assert screen.clear_teacher_screen(out)
+    assert calls == ["native"]
+    assert out.getvalue() == ""
+
+
+def test_real_windows_stdout_falls_back_to_vt_if_native_clear_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    out = Console()
+    monkeypatch.setattr(screen, "sys", SimpleNamespace(stdout=out))
+    monkeypatch.setattr(screen, "_is_windows", lambda: True)
+    monkeypatch.setattr(os, "isatty", lambda fd: fd == 42)
+    monkeypatch.delenv("PDS_TEACHER_DIRECT_CONSOLE_CLEAR", raising=False)
+    monkeypatch.setattr(
+        windows_console_clear, "clear_attached_windows_console", lambda: False,
+    )
+    monkeypatch.setattr(screen, "supports_teacher_ansi", lambda _: True)
+    assert screen.clear_teacher_screen(out)
+    assert out.getvalue() == "\x1b[2J\x1b[H"

@@ -1,8 +1,8 @@
 """Clear the ATTACHED Windows console even when stdout is a PowerShell pipe.
 
 CONOUT$ identifies the process's attached console independently of redirected
-stdout. Use only after an explicitly interactive Suite pilot opts into direct
-console rendering. This function neither changes terminal modes nor shells out.
+stdout. The caller authorizes its use for real interactive stdout or an
+explicitly opted-in legacy pilot. It neither changes terminal modes nor shells out.
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ def clear_attached_windows_console() -> bool:
 
     Fill the console buffer and reset cursor, as the native Windows clear
     operation does. Works even if PowerShell captures Python's stdout in a
-    pipe. Return False if no real attached console or Win32 call succeeds.
+    pipe. Return False if no attached console exists or a Win32 call fails.
     """
     if os.name != "nt":
         return False

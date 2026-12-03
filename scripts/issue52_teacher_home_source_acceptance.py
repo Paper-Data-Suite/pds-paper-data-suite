@@ -87,7 +87,7 @@ def source_journey() -> dict[str, object]:
     recent_calls: list[str] = []
     output = SyntheticTerminal()
     choices = SyntheticTerminal(
-        "h\nb\n7\nb\n8\nm\n9\nb\n10\nb\n2\n1\n11\n1\n12\n1\n12\n2\nq\n"
+        "h\nb\n7\nb\n8\nm\n9\nb\n10\nb\n2\n1\n11\n1\n12\n1\n\n12\n2\nm\nq\n"
     )
 
     def launcher(component_id: str) -> int:

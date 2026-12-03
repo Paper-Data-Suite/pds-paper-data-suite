@@ -23,7 +23,7 @@ def supports_teacher_ansi(output: TextIO) -> bool:
     """Conservative Suite-owned ANSI probe; no dependency on private Core APIs.
 
     Never modify console mode, including in older supported Core 0.6.3.
-    Windows without confirmed VT support uses the newline fallback.
+    Windows without confirmed VT support can still use the native console clear.
     """
     if os.environ.get("NO_COLOR"):
         return False
@@ -62,9 +62,9 @@ def supports_teacher_ansi(output: TextIO) -> bool:
 def clear_teacher_screen(output: TextIO) -> bool:
     """Clear an actual teacher console, not an arbitrary log/test stream.
 
-    An explicitly interactive PowerShell pilot may pipe native Python
-    stdout. In that case, use its attached CONOUT$ handle directly. The
-    opt-in is never inherited from ordinary redirected Suite output.
+    Prefer the native attached-console clear on real Windows stdout.
+    Explicitly interactive legacy pilots may opt in when PowerShell pipes
+    stdout; ordinary redirected output never clears the attached console.
     """
     try:
         if (
@@ -77,6 +77,12 @@ def clear_teacher_screen(output: TextIO) -> bool:
                 return True
         if not output.isatty() or not os.isatty(output.fileno()):
             return False
+        # Real Windows console output must clear even without VT support,
+        # without color, or without the legacy pilot environment flag.
+        if output is sys.stdout and _is_windows():
+            output.flush()
+            if windows_console_clear.clear_attached_windows_console():
+                return True
         if supports_teacher_ansi(output):
             output.write("\x1b[2J\x1b[H")
         else:
