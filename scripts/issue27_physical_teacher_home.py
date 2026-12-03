@@ -123,10 +123,10 @@ def run_physical_pilot(
             "Q exits the installed Suite.",
             flush=True,
         )
-        result = subprocess.run(
+        console_result = subprocess.run(
             [str(pds)], cwd=case, env=env, check=False,
         )
-        if result.returncode != 0:
+        if console_result.returncode != 0:
             print("PHYSICAL PILOT FAILED: installed console returned nonzero.")
             return 1
         print("PDS27_PHYSICAL_CONSOLE_EXIT=0")
