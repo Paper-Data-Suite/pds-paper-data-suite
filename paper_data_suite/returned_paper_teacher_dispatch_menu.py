@@ -11,6 +11,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Literal, TextIO
 
+from paper_data_suite.attention_artifact_store import (
+    managed_attention_artifact_directory,
+)
 from paper_data_suite.returned_paper_authorized_retention import (
     AuthorizedRetentionResultV1,
 )
@@ -125,14 +128,20 @@ def run_post_retention_teacher_menu(
             output.write("No further processing requested.\n")
             return "back"
 
-        # A retained receipt is never a wheelhouse-selection credential. Ask
-        # explicitly here; never infer a folder from the user's Downloads.
+        # Use the installation-owned release store, never Downloads.
+        # An explicit local directory remains available for legacy installs.
+        managed = managed_attention_artifact_directory()
+        default_available = managed.is_dir()
         output.write(
             "Processing may change producer-owned assessment state.\n"
             "Enter the absolute LOCAL directory holding exact official "
             "Core/ScoreForm/Quillan wheels. No scan file path is needed.\n"
-            "B. Back   M. Main Menu   Q. Quit\n"
-            "Official-wheel directory: "
+            + (
+                "Enter uses the managed installation's retained wheels.\n"
+                if default_available else ""
+            )
+            + "B. Back   M. Main Menu   Q. Quit\n"
+            + "Official-wheel directory: "
         )
         output.flush()
         wheelhouse_input = _read_bounded(input_stream, _MAX_WHEELHOUSE)
@@ -142,7 +151,10 @@ def run_post_retention_teacher_menu(
         navigation = _navigation(wheelhouse_input)
         if navigation is not None:
             return navigation
-        wheelhouse = _wheelhouse_path(wheelhouse_input)
+        wheelhouse = (
+            managed if default_available and wheelhouse_input == ""
+            else _wheelhouse_path(wheelhouse_input)
+        )
         if wheelhouse is None:
             output.write(
                 "A nontraversing absolute local directory is required. "

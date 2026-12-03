@@ -62,7 +62,7 @@ class _Terminal(io.StringIO):
         return True
 
 
-def _transcript(root: Path, *, decision: str, wheelhouse: Path) -> str:
+def _transcript(root: Path, *, decision: str, wheelhouse: Path | None) -> str:
     """Select both explicit physical pages; never use blank/default-all."""
     if decision not in {"cancel_first", "retain_only", "cancel_second", "dispatch"}:
         raise HomeAcceptanceRefused("unsupported scripted consent scenario")
@@ -78,7 +78,7 @@ def _transcript(root: Path, *, decision: str, wheelhouse: Path) -> str:
             # One B closes the retained view; another closes papers.
             steps.extend(("V", "B", "B", "Q"))
         else:
-            steps.extend(("D", str(wheelhouse)))
+            steps.extend(("D", str(wheelhouse) if wheelhouse is not None else ""))
             if decision == "cancel_second":
                 # First B leaves Core review; second returns to Teacher Home.
                 steps.extend(("CANCEL", "B", "B", "Q"))
@@ -198,7 +198,7 @@ def _require(test: bool, category: str) -> None:
         raise HomeAcceptanceRefused(category)
 
 
-def _run_case(parent: Path, wheelhouse: Path, scenario: str) -> None:
+def _run_case(parent: Path, wheelhouse: Path | None, scenario: str) -> None:
     root, source = _prepare_synthetic_case(parent, scenario)
     original_digest = hashlib.sha256(source.read_bytes()).hexdigest()
     before = _snapshot(root)

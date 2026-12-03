@@ -172,7 +172,9 @@ def _installed_entry_points() -> dict[str, tuple[str, str]]:
     return providers
 
 
-def qualify_installed_profiles() -> tuple[str, ...]:
+def qualify_installed_profiles(
+    specifications: tuple[OfficialWheel, ...] = OFFICIAL_WHEELS,
+) -> tuple[str, ...]:
     """Run actual Core and producer factories only in an isolated test venv.
 
     This authenticates metadata identities, NOT that the binaries were in fact
@@ -184,7 +186,7 @@ def qualify_installed_profiles() -> tuple[str, ...]:
         build_module_registry,
     )
 
-    for specification in OFFICIAL_WHEELS:
+    for specification in specifications:
         try:
             actual = metadata.version(specification.distribution)
         except metadata.PackageNotFoundError as error:
@@ -197,7 +199,7 @@ def qualify_installed_profiles() -> tuple[str, ...]:
         item.module: (
             _normalize_distribution(item.distribution), item.entrypoint
         )
-        for item in OFFICIAL_WHEELS
+        for item in specifications
         if item.module is not None
     }
     if _installed_entry_points() != expected:

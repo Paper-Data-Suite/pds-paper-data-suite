@@ -26,13 +26,14 @@ from scripts.run_windows_pilot_smoke import (
 )
 
 
-def run_physical_pilot(repo: Path, architecture: str) -> int:
+def run_physical_pilot(
+    repo: Path, architecture: str, *, paper_only: bool = False,
+) -> int:
     """Install the exact candidate, then launch the actual foreground console."""
     if (
         os.name != "nt"
         or sysconfig.get_platform().casefold() != architecture
-        or not sys.stdin.isatty()
-        or not sys.stdout.isatty()
+        or (not paper_only and (not sys.stdin.isatty() or not sys.stdout.isatty()))
     ):
         print("PHYSICAL PILOT REFUSED: wrong interpreter or noninteractive console.")
         return 1
@@ -88,6 +89,22 @@ def run_physical_pilot(repo: Path, architecture: str) -> int:
             print("PHYSICAL PILOT REFUSED: managed interpreter mismatch.")
             return 1
 
+        if paper_only:
+            result = _run(
+                (
+                    str(python), "-E", "-s", "-B",
+                    str(repo / "scripts/issue27_managed_returned_paper_rehearsal.py"),
+                    "--wheelhouse", str(artifacts),
+                ),
+                cwd=case, env=env,
+            )
+            print(result.stdout.strip())
+            if "PDS27_MANAGED_PAPER_HOME_PASSED" not in result.stdout:
+                return 1
+            print("PDS27_PAPER_CANDIDATE_WHEEL_SHA256=" + digest)
+            print("PDS27_PAPER_AUTOMATED_ACCEPTANCE_PASSED")
+            return 0
+
         status = run_managed_bootstrap_acceptance(target)
         print("Managed synthetic Attention acceptance:", status, flush=True)
         if status != "installed_teacher_journey_passed":
@@ -124,10 +141,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--architecture", choices=("win-amd64", "win-arm64"), required=True
     )
+    parser.add_argument(
+        "--paper-only", action="store_true",
+        help="Run unattended digital paper qualification instead of the console.",
+    )
     args = parser.parse_args(argv)
     try:
         return run_physical_pilot(
-            Path(__file__).resolve().parents[1], args.architecture
+            Path(__file__).resolve().parents[1], args.architecture,
+            paper_only=args.paper_only
         )
     except (OSError, WindowsPilotSmokeError) as error:
         # These commands use only candidate artifacts and fictional records.

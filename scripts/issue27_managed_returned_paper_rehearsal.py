@@ -1,8 +1,8 @@
 # mypy: disable-error-code="import-not-found, import-untyped"
 """Qualification only: native two-owner rehearsal in the managed composition.
 
-Run with the fresh managed Windows x64 Python 3.11 interpreter, outside the
-checkout. Never grants live admission, and never opens a real workspace.
+Run with a fresh managed Windows x64 or ARM64 interpreter, outside the
+checkout. Only fictional data; no real workspace.
 """
 from __future__ import annotations
 
@@ -15,25 +15,25 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from issue18_native_mixed_pdf_rehearsal import _exercise_native_mixed_pdf
+from issue19_g1_installed_teacher_home_rehearsal import (
+    _FAILURE_CODES,
+    HomeAcceptanceRefused,
+    _run_case,
+)
 
 from paper_data_suite import returned_paper_installed_wheels as wheels
+from paper_data_suite.attention_artifact_store import (
+    managed_attention_artifact_directory,
+)
+from paper_data_suite.returned_paper_managed_readiness import (
+    MANAGED_NATIVE_CONTRACT,
+    MANAGED_PAPER_WHEELS,
+    MANAGED_RUNTIMES,
+    inspect_managed_paper_readiness,
+)
 from paper_data_suite.returned_paper_payload_audit import audit_installed_paper_payloads
 from paper_data_suite.returned_paper_runtime_probe import _native_versions_and_symbols
 
-_CANDIDATES = (
-    wheels.OfficialWheel(
-        "pds-core", "0.6.7", "pds_core-0.6.7-py3-none-any.whl",
-        "f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd",
-    ),
-    *wheels.OFFICIAL_WHEELS[1:],
-)
-# Match Concord 0.3.4's declared native dependencies. This contract is
-# qualification-only until actual installed E2E acceptance is established.
-_MANAGED_NATIVE_CONTRACT = (
-    ("pypdfium2", ">=4.30,<5", "pypdfium2", "PdfDocument"),
-    ("zxing-cpp", ">=3.1.1,<4", "zxingcpp", "read_barcodes"),
-    ("Pillow", ">=11,<13", "PIL.Image", "open"),
-)
 _EXPECTED = {
     "pds-core": "0.6.7",
     "scoreform": "0.13.0",
@@ -51,12 +51,12 @@ def main() -> int:
     try:
         root = Path(sys.prefix).resolve(strict=True)
         if (
-            sysconfig.get_platform().casefold() != "win-amd64"
-            or sys.version_info[:2] != (3, 11)
+            (sysconfig.get_platform().casefold(), sys.version_info[:2])
+            not in MANAGED_RUNTIMES
             or root == Path(sys.base_prefix).resolve(strict=True)
             or not (root / ".pds-suite-environment.json").is_file()
         ):
-            raise ValueError("managed x64 Python 3.11 required")
+            raise ValueError("managed Windows qualification runtime required")
         stage = "composition"
         for distribution, version in _EXPECTED.items():
             if metadata.version(distribution) != version:
@@ -68,11 +68,11 @@ def main() -> int:
             raise ValueError("source checkout import refused")
         stage = "payload"
         audit_installed_paper_payloads(
-            args.wheelhouse, specifications=_CANDIDATES,
+            args.wheelhouse, specifications=MANAGED_PAPER_WHEELS,
         )
         stage = "native_dependencies"
         for distribution, version in _native_versions_and_symbols(
-            _MANAGED_NATIVE_CONTRACT
+            MANAGED_NATIVE_CONTRACT
         ):
             print(f"PDS27_NATIVE_DEPENDENCY={distribution}=={version}")
         stage = "external_prerequisites"
@@ -93,6 +93,21 @@ def main() -> int:
             workspace = Path(temporary).resolve() / "suite18_synthetic_workspace"
             workspace.mkdir()
             _exercise_native_mixed_pdf(workspace)
+        print("PDS27_MANAGED_NATIVE_MIXED_PDF_PASSED", flush=True)
+        stage = "managed_admission"
+        store = managed_attention_artifact_directory()
+        if not inspect_managed_paper_readiness(store):
+            raise ValueError("managed action-time readiness refused")
+        stage = "teacher_home"
+        with TemporaryDirectory(prefix="pds27_paper_home_") as temporary:
+            parent = Path(temporary).resolve()
+            for scenario in (
+                "cancel_first", "retain_only", "cancel_second", "dispatch"
+            ):
+                stage = "teacher_home_" + scenario
+                _run_case(parent, None, scenario)
+                print("PDS27_PAPER_HOME_" + scenario.upper() + "_PASSED",
+                      flush=True)
     except (Exception, KeyboardInterrupt) as error:
         print(
             f"PDS27_MANAGED_PAPER_REFUSED={stage}:{type(error).__name__}",
@@ -100,9 +115,11 @@ def main() -> int:
         )
         if isinstance(error, wheels.WheelQualificationError):
             print(str(error), file=sys.stderr)
+        if isinstance(error, HomeAcceptanceRefused):
+            print(_FAILURE_CODES.get(str(error), "unclassified"), file=sys.stderr)
         return 2
-    print("PDS27_MANAGED_NATIVE_MIXED_PDF_PASSED")
-    print("PDS27_PAPER_LIVE_ADMISSION_UNCHANGED")
+    print("PDS27_MANAGED_PAPER_HOME_PASSED")
+    print("PDS27_PAPER_RUNTIME=" + sysconfig.get_platform().casefold())
     return 0
 
 
