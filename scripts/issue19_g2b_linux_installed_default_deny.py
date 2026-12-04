@@ -38,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
         if len(verify_official_wheelhouse(args.wheelhouse)) != 3:
             raise ValueError("wheels_unverified")
         for distribution, version in (
-            ("paper-data-suite", "0.1.0"),
+            ("paper-data-suite", "0.2.0"),
             ("pds-core", "0.6.6"),
             ("scoreform", "0.13.0"),
             ("quillan", "0.10.6"),

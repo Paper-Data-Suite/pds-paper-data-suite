@@ -70,7 +70,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m build --wheel --outdir "$RUNNER_TEMP/g2b-suite"
-          test -f "$RUNNER_TEMP/g2b-suite/paper_data_suite-0.1.0-py3-none-any.whl"
+          test -f "$RUNNER_TEMP/g2b-suite/paper_data_suite-0.2.0-py3-none-any.whl"
           python -m venv "$RUNNER_TEMP/g2b-venv"
           py="$RUNNER_TEMP/g2b-venv/bin/python"
           wh="$RUNNER_TEMP/g2b-wheels"
@@ -78,7 +78,7 @@ jobs:
             "$wh/pds_core-0.6.6-py3-none-any.whl" \
             "$wh/scoreform-0.13.0-py3-none-any.whl" \
             "$wh/quillan-0.10.6-py3-none-any.whl" \
-            "$RUNNER_TEMP/g2b-suite/paper_data_suite-0.1.0-py3-none-any.whl" \
+            "$RUNNER_TEMP/g2b-suite/paper_data_suite-0.2.0-py3-none-any.whl" \
             'pypdfium2>=5.13,<6' 'zxing-cpp>=2.3,<3'
           "$py" -m pip check
 

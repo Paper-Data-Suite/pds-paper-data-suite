@@ -10,60 +10,46 @@ and the primary command is `pds`.
 
 ## Current status
 
-This repository carries the release-qualified Paper Data Suite `0.1.0` source
-identity for the first Windows-first teacher pilot. Support applies to the
+This repository carries the Paper Data Suite `0.2.0` release candidate.
+Support applies to the
 tagged/published release artifact; `main` itself remains development-only.
+Publication requires final package qualification and explicit maintainer approval.
 
-The v0.1.0 shell provides read-only environment diagnostics through `pds doctor`,
-suite-qualified application inventory through `pds modules`, verified
-out-of-process application launching through `pds launch <component-id>`,
-Core-backed workspace selection/validation through `pds workspace`, guided shared
-classroom setup through `pds setup`, whole-workspace backup creation, independent
-verification, and safe alternate-location restore through `pds backup create`,
-`pds backup verify`, and `pds backup restore`, plus a privacy-minimized per-user
-shell settings facility through `pds settings`.
+The interactive `pds` Teacher Home provides Core-backed workspace operations,
+application launches, recent applications, read-only Doctor and help,
+manually selected class-scoped Attention Needed, and separately authorized
+returned-paper custody and dispatch. Existing CLI setup, workspace, backup,
+restore and settings commands remain available.
 
-The package metadata requires Python 3.11 or newer and
-`pds-core>=0.6.3,<0.7`. Those broad package requirements do **not** by themselves
-qualify every matching interpreter or component release for the suite.
+The active manifest pins:
 
-The package carries a versioned machine-readable compatibility declaration.
-For v0.1.0, suite qualification is explicit and fail-closed:
+- Python 3.11–3.14 (package metadata requires Python >=3.11);
+- PDS Core 0.6.7;
+- ScoreForm 0.13.0;
+- Quillan 0.10.6;
+- Concord 0.3.4;
+- Vitrine 0.2.0.
 
-- suite-qualified Python: `>=3.11,<3.15`;
-- tested Python minors: 3.11, 3.12, 3.13, and 3.14;
-- required Core: `pds-core==0.6.3`;
-- optional qualified applications:
-  - `pds-concord==0.2.0`;
-  - `quillan==0.9.0`;
-  - `scoreform==0.10.0`;
-  - `pds-vitrine==0.2.0`.
+Every component release is bound to an exact official wheel and SHA-256.
+The broader package requirement `pds-core>=0.6.3,<0.7` does not itself qualify
+arbitrary releases. Meridian and Portia are outside the managed composition.
+Attention Needed supports the released ScoreForm, Quillan and Concord
+providers; incomplete or unavailable reports are never an all-clear.
 
-Each qualified component row binds to one exact official GitHub Release wheel
-and SHA-256 digest. An installed version absent from the active declaration is
-not silently treated as compatible. Meridian is not currently qualified by this
-development manifest because its audited source identity remains a development
-version, and Portia does not yet have an executable application release.
+See the [manifest contract](docs/architecture/release-compatibility-manifest.md)
+and [v0.2.0 release notes](docs/releases/v0.2.0.md).
 
-The normative manifest contract is
-[`docs/architecture/release-compatibility-manifest.md`](docs/architecture/release-compatibility-manifest.md).
+## Qualification scope
 
-## v0.1.0 release qualification scope
-
-The v0.1.0 release is a **Windows-first teacher pilot**. Automated suite CI
-also exercises Windows and Ubuntu on Python 3.11–3.14. Linux CI provides
-software-compatibility evidence but is not equivalent to the real Windows
-teacher-pilot workflow qualification. macOS is not release-qualified for
-v0.1.0.
-
-CI command discovery for Poppler/`pdftoppm` proves command availability only; it
-does not prove real printer, scanner, camera, or PDF-imaging hardware operation.
-
-The first release uses the `Development Status :: 3 - Alpha` package classifier.
-The source identity is `0.1.0` and the release audit approved this release with
-documented non-blocking limitations. The `v0.1.0` tag and public artifacts must
-be created only from a source tree that has passed the required release gate,
-final Windows acceptance, and package validation.
+Windows-first pilot. Installed console workflows were accepted on Windows x64
+and native ARM64. Managed ScoreForm/Quillan returned-paper dispatch is qualified
+by synthetic digital reingestion on Windows x64 Python 3.11 and x64/ARM64
+Python 3.13. Concord's presence does not authorize its dispatch. Separate
+retention and dispatch consent remain mandatory. A handler return is not grade
+publication. Physical printer/scanner testing was explicitly deferred.
+Linux CI provides software compatibility evidence, not live paper dispatch
+qualification. macOS is unqualified. Broader ARM64 module migration is tracked
+separately in issue #65.
 
 ## Verified Windows bootstrap
 
@@ -121,12 +107,10 @@ Python dependency consistency, applicable external command prerequisites, and
 uses public Core services for workspace, active-school-year, and registry health.
 It does not install, update, create, repair, or modify those resources.
 
-Core v0.6.3 provides failure-isolated validation for Core-defined routing,
-publication, and module-operations provider entry points, and `pds doctor` consumes
-that public diagnostic surface. The exact v0.1.0 application composition does not
-declare a `paper_data_suite.module_operations` provider, so shared module-reported
-readiness remains an honest `SKIP`; installation, routing, publication, and
-launchability are not inferred as readiness.
+Core provides failure-isolated validation for routing, publication, and
+module-operations provider entry points. Doctor reports provider contract
+validation separately from module-owned readiness and Attention Needed.
+Doctor does not execute an Attention evaluation.
 
 The operational contract, status/exit semantics, privacy boundary, and
 installed-wheel acceptance requirements are documented in

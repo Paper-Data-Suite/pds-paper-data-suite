@@ -52,7 +52,7 @@ from io import StringIO
 from pathlib import Path
 
 expected = (
-    ("paper-data-suite", "0.1.0", "paper_data_suite"),
+    ("paper-data-suite", "0.2.0", "paper_data_suite"),
     ("pds-core", "0.6.7", "pds_core"),
     ("scoreform", "0.13.0", "scoreform"),
     ("quillan", "0.10.6", "quillan"),

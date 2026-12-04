@@ -60,7 +60,7 @@ def test_isolated_env_removes_workspace_and_pythonpath(
 
 
 def test_runner_targets_promoted_release_identity() -> None:
-    assert smoke.EXPECTED_RELEASE_VERSION == "0.1.0"
+    assert smoke.EXPECTED_RELEASE_VERSION == "0.2.0"
 
 
 def test_release_artifact_downloader_uses_bundled_contracts() -> None:

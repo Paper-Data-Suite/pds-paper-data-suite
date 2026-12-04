@@ -213,6 +213,6 @@
   "suite": {
     "distribution": "paper-data-suite",
     "release_status": "release",
-    "version": "0.1.0"
+    "version": "0.2.0"
   }
 }

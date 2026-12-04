@@ -1,8 +1,9 @@
 """Fixed, reviewable Suite component identities for local launch assessment.
 
 These identities are approved *names and public console contracts*, not an
-assertion that an installed wheel came from an official release. The v0.1.0
-release_compatibility_v1.json remains immutable historical evidence.
+assertion that an installed wheel came from an official release. Historical
+versions below record the v0.1.0 baseline; the active compatibility manifest
+tracks the current release candidate.
 """
 
 from __future__ import annotations

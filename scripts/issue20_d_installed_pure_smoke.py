@@ -60,7 +60,7 @@ def assert_isolated_wheel_imports() -> None:
         raise RuntimeError("installed_environment_required")
     root = Path(sys.prefix).resolve(strict=True)
     for distribution, version, module_name in (
-        ("paper-data-suite", "0.1.0", "paper_data_suite"),
+        ("paper-data-suite", "0.2.0", "paper_data_suite"),
         ("pds-core", "0.6.6", "pds_core"),
     ):
         if metadata.version(distribution) != version:

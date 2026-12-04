@@ -423,7 +423,7 @@ def _assert_doctor_output(output: str) -> None:
         "Core failure-isolated provider diagnostics are available.",
         "Core module-operations contract v1 is available.",
         "A module-operations provider is suite-declared, but readiness "
-        "evaluation is outside this v0.1.0 qualification step.",
+        "evaluation is outside this diagnostic step.",
     )
     missing = [fragment for fragment in required if fragment not in output]
     if missing:

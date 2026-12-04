@@ -52,7 +52,7 @@ def test_bundled_manifest_loads_and_matches_package_version() -> None:
     )
     assert manifest.contract_version == "1"
     assert manifest.suite.distribution == "paper-data-suite"
-    assert manifest.suite.version == __version__ == "0.1.0"
+    assert manifest.suite.version == __version__ == "0.2.0"
     assert manifest.suite.release_status == "release"
     assert manifest.python.specifier == ">=3.11,<3.15"
     assert manifest.python.tested_minors == (
@@ -397,7 +397,7 @@ def test_manifest_models_are_immutable() -> None:
     manifest = load_release_compatibility_manifest()
 
     with pytest.raises(AttributeError):
-        manifest.suite.version = "0.1.0"  # type: ignore[misc]
+        manifest.suite.version = "0.2.0"  # type: ignore[misc]
 
 
 def test_manifest_declares_exact_attention_operations() -> None:

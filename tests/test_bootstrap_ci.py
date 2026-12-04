@@ -48,7 +48,7 @@ def test_bootstrap_acceptance_checks_exact_install_and_idempotence() -> None:
     text = _workflow_text()
     block = text[text.index("  bootstrap-windows:") :]
 
-    assert '"paper-data-suite": ("0.1.0", "paper_data_suite")' in block
+    assert '"paper-data-suite": ("0.2.0", "paper_data_suite")' in block
     assert '"pds-core": ("0.6.7", "pds_core")' in block
     assert '"pds-concord": ("0.3.4", "concord")' in block
     assert '"quillan": ("0.10.6", "quillan")' in block
