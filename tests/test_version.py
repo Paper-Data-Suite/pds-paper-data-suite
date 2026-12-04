@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+import ast
 import importlib.metadata
-import re
 from pathlib import Path
 
 from paper_data_suite import __version__
@@ -37,8 +37,31 @@ def test_production_version_literal_has_one_authoritative_source() -> None:
     matches: list[Path] = []
 
     for path in package_root.glob("*.py"):
-        text = path.read_text(encoding="utf-8")
-        if re.search(r'["\']0\.2\.0["\']', text):
+        syntax = ast.parse(path.read_text(encoding="utf-8"))
+        historical_versions: set[ast.AST] = set()
+        if path.name == "evergreen_local_registry.py":
+            # Component versions are not Suite version declarations.
+            # Exempt only the historical_version argument of these two
+            # explicitly known component records, not the entire file.
+            for node in ast.walk(syntax):
+                if (
+                    isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Name)
+                    and node.func.id == "ApprovedComponent"
+                    and len(node.args) >= 5
+                    and isinstance(node.args[0], ast.Constant)
+                    and node.args[0].value in ("concord", "vitrine")
+                    and isinstance(node.args[4], ast.Constant)
+                    and node.args[4].value == "0.2.0"
+                ):
+                    historical_versions.add(node.args[4])
+            assert len(historical_versions) == 2
+        if any(
+            isinstance(node, ast.Constant)
+            and node.value == EXPECTED_VERSION
+            and node not in historical_versions
+            for node in ast.walk(syntax)
+        ):
             matches.append(path)
 
     assert matches == [package_root / "_version.py"]

@@ -191,14 +191,16 @@ def test_incompatible_unselected_optional_still_blocks() -> None:
     assert not plan.can_apply
 
 
-def test_incompatible_suite_package_blocks() -> None:
+@pytest.mark.parametrize("installed_version", ["0.1.0", "9.9.9"])
+def test_incompatible_suite_package_blocks(installed_version: str) -> None:
     manifest = load_release_compatibility_manifest()
+    assert installed_version != manifest.suite.version
     plan = _plan(
         _snapshot(
             exists=True,
             is_virtual_environment=True,
             suite_version=manifest.suite.version,
-            installed=_installed(**{"paper-data-suite": "0.2.0"}),
+            installed=_installed(**{"paper-data-suite": installed_version}),
         )
     )
 
