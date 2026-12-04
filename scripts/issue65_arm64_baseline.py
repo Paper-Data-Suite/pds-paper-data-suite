@@ -176,7 +176,10 @@ def verify_candidate(contract: dict[str, Any]) -> dict[str, Any]:
         rows[name] = distribution.version
 
     native: dict[str, str] = {}
-    for name in ("opencv-python", "numpy", "pillow", "pypdfium2", "zxing-cpp"):
+    for name in (
+        "opencv-python", "numpy", "pillow", "pypdfium2", "zxing-cpp",
+        "cryptography",
+    ):
         dist = metadata.distribution(name)
         binaries = [
             Path(str(dist.locate_file(member)))
@@ -192,7 +195,9 @@ def verify_candidate(contract: dict[str, Any]) -> dict[str, Any]:
         native[name] = dist.version
 
     # Import actual native modules after verifying binary architecture.
-    for name in ("cv2", "numpy", "PIL.Image", "pypdfium2", "zxingcpp"):
+    for name in (
+        "cv2", "numpy", "PIL.Image", "pypdfium2", "zxingcpp", "cryptography",
+    ):
         imported = importlib.import_module(name)
         if not Path(str(imported.__file__)).resolve().is_relative_to(prefix):
             raise ValueError("external native module import")
@@ -243,6 +248,7 @@ def provision(
         for directory in (home, wheels, cwd):
             directory.mkdir()
         env = isolated_env(home)
+        env["PDS_WORKSPACE_ROOT"] = str(cwd / "synthetic_workspace")
         before = production_receipt(production, cwd=cwd, env=env)
         launcher_hash = sha256(launcher)
         try:
@@ -285,6 +291,7 @@ def provision(
                 cwd=cwd, env=env,
             )
             report["candidate"] = json.loads(observed.stdout)
+            report["production"] = before
             report["status"] = "BASELINE_PASS"
             report["stage"] = "complete"
         finally:
