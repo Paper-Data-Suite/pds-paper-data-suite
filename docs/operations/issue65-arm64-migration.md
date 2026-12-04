@@ -43,3 +43,18 @@ of the fallback are authorized.
 
 The baseline is a foundation for the final unattended run, not an additional
 human gate. No physical printing/scanning, benchmark, or live classroom access.
+
+## Functional candidate
+
+The orchestrator `python -m scripts.issue65_arm64_qualification` provisions
+once and runs eleven independent synthetic cases in the persistent installed
+ARM64 environment. Thirteen owner harness source paths are pinned to exact
+release commits and Git blob identities. Historical version checks are adapted
+only for the separately pinned composition. No owner source package is imported.
+The combined Vitrine scenario exercises genuine rendered Quillan and Concord
+paper and publication, then curation and snapshot export; the ScoreForm blank
+generated-sheet and separate marked 4/4 mixed-PDF cases are distinct witnesses.
+Meridian grade-item calculation uses synthetic fixture evidence, not a live
+classroom import. Suite inventory/launcher help and Doctor do not substitute for
+interactive launch/return acceptance. These limitations remain explicit; the
+first receipt is a functional candidate result, not cutover authorization.

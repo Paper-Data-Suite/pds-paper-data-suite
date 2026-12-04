@@ -56,7 +56,6 @@ def collect_sources(root: Path) -> None:
 # workspace and HOME. This also avoids importing an owner package into the
 # controller interpreter.
 _CHILD = r'''
-import importlib
 import importlib.util
 import os
 import runpy
@@ -75,8 +74,8 @@ for name in ("paper_data_suite", "pds_core", "scoreform", "quillan",
     assert spec is not None and spec.origin is not None
     assert Path(spec.origin).resolve().is_relative_to(prefix)
 # Some released harnesses require sibling modules not to have been imported
-# before their own provenance checks. Imports above establish origin; these
-# cases use the actual workflow functions without claiming standalone absence.
+# before their own provenance checks. The find_spec calls above establish
+# origin without importing sibling packages.
 if case == "core":
     m = runpy.run_path(str(source / "verify_v067_installed_acceptance.py"))
     for function, directory in (
@@ -106,8 +105,15 @@ elif case == "quillan_review":
     ):
         m[function](workspace)
 elif case == "concord_grouping":
-    m = runpy.run_path(str(source / "smoke_test_issue136_grouping_installed.py"))
-    sys.argv = ["grouping", str(source)]
+    original = source / "smoke_test_issue136_grouping_installed.py"
+    code = original.read_text(encoding="utf-8")
+    old = '("pds-core", pds_core, "0.6.6")'
+    assert code.count(old) == 1
+    adapted = work / "grouping_migration.py"
+    adapted.write_text(code.replace(old, '("pds-core", pds_core, "0.6.7")'),
+                       encoding="utf-8")
+    m = runpy.run_path(str(adapted))
+    sys.argv = ["grouping", str(repo)]
     m["main"]()
 elif case == "meridian_grade_items":
     m = runpy.run_path(str(source / "smoke_test_grade_items_wheel.py"))
@@ -133,6 +139,8 @@ elif case == "live_portfolio":
     )
     assert result.get("snapshot"), "live snapshot evidence absent"
 elif case == "suite_launch":
+    from scripts.issue21_native_attention_acceptance import _SETUP
+    exec(_SETUP, {})
     from paper_data_suite.applications import ApplicationLaunchStatus
     from paper_data_suite.evergreen_local_application_inventory import (
         collect_local_launch_inventory,
@@ -170,7 +178,12 @@ elif case == "suite_attention":
     old = '    ("meridian", "Meridian: Provider not declared"),'
     assert old in journey
     journey = journey.replace(old, "")
-    exec(journey, {})
+    scope = {}
+    exec(journey, scope)
+    for label in ("Meridian", "Vitrine", "Portia"):
+        lines = [line for line in scope["text"].splitlines()
+                 if line.strip().startswith(label + ":")]
+        assert lines and not any("Evaluated:" in line for line in lines)
     assert _snapshot(workspace) == before
 elif case == "suite_paper":
     from issue18_native_mixed_pdf_rehearsal import _exercise_native_mixed_pdf
@@ -213,6 +226,15 @@ def copy_suite_harness(destination: Path) -> None:
         shutil.copyfile(path, scripts / path.name)
 
 
+def bounded_exception_type(stderr: str) -> str:
+    """Return a type identifier only, never source lines or exception text."""
+    for line in reversed(stderr.splitlines()):
+        name = line.partition(":")[0].strip()
+        if name.isidentifier() and name.endswith(("Error", "Failure", "Refused")):
+            return name
+    return "unclassified"
+
+
 def run_case(
     python: Path, scratch: Path, sources: Path, case: str, owner: str,
 ) -> dict[str, Any]:
@@ -224,9 +246,10 @@ def run_case(
         directory.mkdir()
     env = isolated_env(home)
     env["PDS_WORKSPACE_ROOT"] = str(workspace)
-    # Only the Suite harness requires shared scripts. Put the copies outside
-    # the source repo so installed modules cannot be shadowed.
-    copy_suite_harness(work / "harness")
+    # Only Suite cases use the shared scripts. Keep the copies outside the
+    # checkout; no package source is copied.
+    if owner == "suite":
+        copy_suite_harness(work / "harness")
     try:
         outcome = subprocess.run(
             [str(python), "-I", "-B", "-c", _CHILD, case,
@@ -246,7 +269,7 @@ def run_case(
         return {
             "case": case, "status": "FAIL",
             "reason": f"child_exit_{outcome.returncode}",
-            "diagnostic_tail": outcome.stderr[-1600:],
+            "exception_type": bounded_exception_type(outcome.stderr),
         }
     except subprocess.TimeoutExpired:
         return {"case": case, "status": "FAIL", "reason": "timeout"}
@@ -256,8 +279,14 @@ def qualify(args: argparse.Namespace) -> dict[str, Any]:
     """One controller, one provision, all independent functional cases."""
     target = args.candidate
     receipt = args.receipt
-    if receipt.exists():
-        raise ValueError("receipt already exists")
+    if (
+        not receipt.is_absolute()
+        or receipt.exists()
+        or any(receipt.resolve().is_relative_to(root.resolve()) for root in (
+            args.production, args.candidate, REPO,
+        ))
+    ):
+        raise ValueError("receipt path refused")
     baseline = receipt.with_name(receipt.stem + "-baseline.json")
     report: dict[str, Any] = {
         "schema": 1,
