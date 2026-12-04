@@ -75,7 +75,8 @@ def test_doctor_output_assertion_accepts_version_tolerant_sections() -> None:
             "No accessible workspace currently exists at the resolved path.",
             "Core failure-isolated provider diagnostics are available.",
             "Core module-operations contract v1 is available.",
-            "No suite-qualified module readiness provider is available.",
+            "A module-operations provider is suite-declared, but readiness "
+            "evaluation is outside this diagnostic step.",
         )
     )
 

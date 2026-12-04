@@ -414,6 +414,7 @@ try {
             '-I', '-m', 'paper_data_suite.bootstrap_cli',
             'artifact-requirements'
         ) + $CommonPlanArguments + @('--json')
+        if ($Apply) { $RequirementArguments += '--retain-attention' }
         $RequirementResult = Invoke-Captured `
             $InspectionPython `
             $RequirementArguments
@@ -493,6 +494,7 @@ try {
             '--constraints-path', $ConstraintsPath,
             '--json'
         )
+        if ($Apply) { $VerificationArguments += '--retain-attention' }
         $VerificationResult = Invoke-Captured `
             $InspectionPython `
             $VerificationArguments
@@ -628,6 +630,11 @@ try {
                 )
             }
 
+            # Resolve all newly selected optional wheels in ONE pip transaction.
+            # Separate pip installs can upgrade a dependency used by an earlier
+            # component (e.g. Pillow 13 from Quillan conflicts with Concord <13).
+            # A single resolver sees every selected wheel's declared bounds.
+            $OptionalWheels = @()
             foreach ($PackagePlan in $PackagePlans) {
                 if (
                     $PackagePlan.component_id -in @('core', 'suite') -or
@@ -642,14 +649,22 @@ try {
                         "$($PackagePlan.component_id)."
                     )
                 }
-                Invoke-Required (
-                    "Install exact authenticated $($PackagePlan.display_name)"
-                ) $TargetPython @(
+                Write-Host (
+                    "Queue exact authenticated $($PackagePlan.display_name) " +
+                    "for shared dependency resolution."
+                )
+                $OptionalWheels += $ComponentWheel
+            }
+            if ($OptionalWheels.Count -gt 0) {
+                $OptionalInstallArgs = @(
                     '-m', 'pip', 'install',
                     '--disable-pip-version-check',
-                    '--constraint', $ConstraintsPath,
-                    $ComponentWheel
-                )
+                    '--only-binary=:all:',
+                    '--constraint', $ConstraintsPath
+                ) + $OptionalWheels
+                Invoke-Required (
+                    "Install exact authenticated optional component composition"
+                ) $TargetPython $OptionalInstallArgs
             }
 
             Invoke-Required "Remove unneeded setuptools runtime tooling" $TargetPython @(
@@ -665,7 +680,9 @@ try {
             $FinalizeArguments = @(
                 '-I', '-m', 'paper_data_suite.bootstrap_cli',
                 'finalize-environment'
-            ) + $CommonPlanArguments + @('--json')
+            ) + $CommonPlanArguments + @(
+                '--artifact-dir', $ArtifactRoot, '--json'
+            )
             $FinalizeResult = Invoke-Captured `
                 $InspectionPython `
                 $FinalizeArguments

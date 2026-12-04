@@ -78,7 +78,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m build --wheel --outdir "$RUNNER_TEMP/issue18-dist"
-          test -f "$RUNNER_TEMP/issue18-dist/paper_data_suite-0.1.0-py3-none-any.whl"
+          test -f "$RUNNER_TEMP/issue18-dist/paper_data_suite-0.2.0-py3-none-any.whl"
           git diff --exit-code -- \
             paper_data_suite/data/release_compatibility_v1.json \
             paper_data_suite/data/release_tooling_v1.json
@@ -94,7 +94,7 @@ jobs:
             "$wheels/pds_core-0.6.6-py3-none-any.whl" \
             "$wheels/scoreform-0.13.0-py3-none-any.whl" \
             "$wheels/quillan-0.10.6-py3-none-any.whl" \
-            "$RUNNER_TEMP/issue18-dist/paper_data_suite-0.1.0-py3-none-any.whl" \
+            "$RUNNER_TEMP/issue18-dist/paper_data_suite-0.2.0-py3-none-any.whl" \
             'pypdfium2>=5.13,<6' \
             'zxing-cpp>=2.3,<3'
           "$py" -m pip check
@@ -106,7 +106,7 @@ jobs:
           from pathlib import Path
 
           expected = {
-              "paper-data-suite": ("0.1.0", "paper_data_suite"),
+              "paper-data-suite": ("0.2.0", "paper_data_suite"),
               "pds-core": ("0.6.6", "pds_core"),
               "scoreform": ("0.13.0", "scoreform"),
               "quillan": ("0.10.6", "quillan"),

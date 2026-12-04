@@ -18,9 +18,9 @@ def test_current_manifest_drives_expected_launchable_composition() -> None:
         "vitrine",
     )
     assert tuple(item.version for item in applications) == (
-        "0.2.0",
-        "0.9.0",
-        "0.10.0",
+        "0.3.4",
+        "0.10.6",
+        "0.13.0",
         "0.2.0",
     )
 
@@ -253,3 +253,60 @@ def test_workspace_override_environment_is_explicit_and_nonmutating(
     assert override["PDS_WORKSPACE_ROOT"] == str(restored.resolve())
     assert original["PDS_WORKSPACE_ROOT"] == "old"
     assert override["HOME"] == original["HOME"]
+
+
+def _inventory_fixture() -> str:
+    versions = {
+        "Concord": ("concord", "0.2.0", "0.3.4"),
+        "Quillan": ("quillan", "0.9.0", "0.10.6"),
+        "ScoreForm": ("scoreform", "0.10.0", "0.13.0"),
+        "Vitrine": ("vitrine", "0.2.0", "0.2.0"),
+    }
+    rows = ["Paper Data Suite applications"]
+    for name, (component, historical, installed) in versions.items():
+        rows.append(
+            "\n".join(
+                (
+                    name,
+                    "  Status: available",
+                    f"  Component ID: {component}",
+                    f"  Historical manifest version: {historical}",
+                    f"  Installed version: {installed}",
+                    "  Provenance: unverified "
+                    "(local metadata is not wheel authentication)",
+                    "  Integration: exact integration qualification not asserted",
+                    f"  Launch: pds launch {component}",
+                )
+            )
+        )
+    rows.extend(
+        f"{name}\n  Component ID: {name.lower()}\n  Status: not installed"
+        for name in ("Meridian", "Portia")
+    )
+    return "\n\n".join(rows) + "\n"
+
+
+def test_inventory_distinguishes_historical_and_installed_versions() -> None:
+    combined._assert_module_inventory(
+        _inventory_fixture(), combined._application_expectations()
+    )
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("Historical manifest version: 0.2.0", "Historical manifest version: 0.3.4"),
+        ("Installed version: 0.3.4", "Installed version: 0.2.0"),
+        ("Provenance: unverified", "Provenance: verified"),
+        (
+            "Integration: exact integration qualification not asserted",
+            "Integration: qualified",
+        ),
+    ],
+)
+def test_inventory_rejects_wrong_version_or_provenance(old: str, new: str) -> None:
+    with pytest.raises(combined.CombinedSuiteSmokeError, match="concord"):
+        combined._assert_module_inventory(
+            _inventory_fixture().replace(old, new, 1),
+            combined._application_expectations(),
+        )

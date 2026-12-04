@@ -33,6 +33,7 @@ from paper_data_suite.teacher_experience_contracts import (
     CoreTeacherContractObservation,
     observe_core_teacher_contract,
 )
+from paper_data_suite.teacher_screen_display import clear_teacher_screen
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,8 +70,8 @@ _WORKFLOWS: tuple[tuple[str, str, str], ...] = (
     ),
     (
         "Attention Needed",
-        "A real evaluated cross-module attention view is not yet qualified. "
-        "Suite #20-#23 own this workflow.",
+        "Manual class-scoped review of selected module attention. "
+        "Nothing is evaluated before you explicitly confirm.",
         "An available application or valid provider is not evidence of zero attention.",
     ),
 )
@@ -98,6 +99,8 @@ class _Header:
             )
 
     def print(self, title: str, *, output: TextIO) -> None:
+        # Screen lifecycle belongs to Suite, not Core's pure header renderer.
+        clear_teacher_screen(output)
         if self._ui is not None:
             try:
                 header_type = getattr(self._ui, "TeacherScreenHeader")
@@ -272,6 +275,7 @@ def _home_screen(
     for number, (name, _, _) in enumerate(_WORKFLOWS, start=7):
         status = (
             "preview + consent-gated processing" if number == 9
+            else "manual, opt-in" if number == 10
             else "not yet available"
         )
         output.write(f" {number}. {name} — {status}\n")
@@ -394,6 +398,18 @@ def _recent_screen(
         output.write("Choose a listed application, B, M, or Q.\n")
 
 
+def _wait_on_diagnostic_result(input_stream: TextIO, output: TextIO) -> bool:
+    """Keep the result visible until the teacher explicitly leaves it."""
+    while True:
+        output.write("\nEnter / B / M: Teacher Home   Q: Quit Suite\n")
+        entered = _choice(input_stream, output)
+        if entered is None or _navigation(entered, at_home=False) == "quit":
+            return True
+        if entered == "" or _navigation(entered, at_home=False) == "home":
+            return False
+        output.write("Choose Enter, B, M, or Q.\n")
+
+
 def _diagnostic_screen(
     *,
     input_stream: TextIO,
@@ -421,11 +437,11 @@ def _diagnostic_screen(
                 output.write("Doctor interrupted; returning to Teacher Home.\n")
                 return False
             output.write(f"Doctor completed (status {code}).\n")
-            return False
+            return _wait_on_diagnostic_result(input_stream, output)
         if choice == "2":
             header.print("Command-Line Help", output=output)
             show_help()
-            return False
+            return _wait_on_diagnostic_result(input_stream, output)
         output.write("Choose 1, 2, B, M, or Q.\n")
 
 
@@ -509,7 +525,19 @@ def run_teacher_home(
             ):
                 return 0
             continue
-        if choice.isascii() and choice.isdecimal() and 7 <= int(choice) <= 10:
+        if choice == "10":
+            from paper_data_suite.module_attention_teacher_workflow import (
+                run_manual_attention,
+            )
+
+            if run_manual_attention(
+                input_stream=input_stream,
+                output=output,
+                show_header=lambda title: header.print(title, output=output),
+            ):
+                return 0
+            continue
+        if choice.isascii() and choice.isdecimal() and 7 <= int(choice) <= 8:
             title, detail, alternative = _WORKFLOWS[int(choice) - 7]
             if _view(
                 output=output,

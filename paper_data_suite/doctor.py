@@ -2119,7 +2119,7 @@ def collect_core_provider_diagnostics(
                 status=DiagnosticStatus.SKIP,
                 summary=(
                     "A module-operations provider is suite-declared, but readiness "
-                    "evaluation is outside this v0.1.0 qualification step."
+                    "evaluation is outside this diagnostic step."
                 ),
                 detail=(
                     "Provider contract validation is reported above; readiness and "
@@ -2149,7 +2149,7 @@ def collect_core_provider_diagnostics(
                 status=DiagnosticStatus.SKIP,
                 summary="No suite-qualified module readiness provider is available.",
                 detail=(
-                    "The exact v0.1.0 application composition declares no "
+                    "The installed application composition declares no "
                     "paper_data_suite.module_operations entry point. Installation, "
                     "routing, publication, and launchability are not inferred as "
                     "readiness."

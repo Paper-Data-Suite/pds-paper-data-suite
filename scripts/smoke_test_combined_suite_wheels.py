@@ -25,6 +25,7 @@ from paper_data_suite.compatibility import (
     CompatibilityManifestError,
     load_release_compatibility_manifest,
 )
+from paper_data_suite.evergreen_local_registry import APPROVED_COMPONENTS
 from paper_data_suite.release_tooling import (
     ReleaseToolingError,
     load_release_tooling_contract,
@@ -666,16 +667,29 @@ def _assert_module_inventory(
 ) -> None:
     if not output.startswith("Paper Data Suite applications\n"):
         raise CombinedSuiteSmokeError("Installed module inventory heading is wrong.")
+    historical_versions = {
+        component.component_id: component.historical_version
+        for component in APPROVED_COMPONENTS
+    }
     for application in applications:
+        heading = f"\n{application.display_name}\n"
+        if output.count(heading) != 1:
+            raise CombinedSuiteSmokeError(
+                f"Inventory row for {application.component_id} missing or duplicated."
+            )
+        section = output.split(heading, 1)[1].split("\n\n", 1)[0]
+        historical = historical_versions[application.component_id] or "not listed"
         required = (
-            application.display_name,
-            "Status: available",
-            f"Component ID: {application.component_id}",
-            f"Historical manifest version: {application.version}",
-            f"Installed version: {application.version}",
-            f"Launch: pds launch {application.component_id}",
+            "  Status: available",
+            f"  Component ID: {application.component_id}",
+            f"  Historical manifest version: {historical}",
+            f"  Installed version: {application.version}",
+            "  Provenance: unverified (local metadata is not wheel authentication)",
+            "  Integration: exact integration qualification not asserted",
+            f"  Launch: pds launch {application.component_id}",
         )
-        missing = tuple(fragment for fragment in required if fragment not in output)
+        lines = section.splitlines()
+        missing = tuple(fragment for fragment in required if fragment not in lines)
         if missing:
             raise CombinedSuiteSmokeError(
                 f"Inventory for {application.component_id} is incomplete: "
@@ -721,13 +735,17 @@ def _assert_configured_doctor(output: str) -> None:
         "Core academic registry status public contract is available.",
         "Core failure-isolated provider diagnostics are available.",
         "Core module-operations contract v1 is available.",
-        "No suite-qualified module readiness provider is available.",
+        "A module-operations provider is suite-declared, but readiness "
+        "evaluation is outside this diagnostic step.",
         "Routing provider concord satisfies the active Core contract.",
         "Routing provider quillan satisfies the active Core contract.",
         "Routing provider scoreform satisfies the active Core contract.",
         "Publication provider concord satisfies the active Core contract.",
         "Publication provider quillan satisfies the active Core contract.",
         "Publication provider scoreform satisfies the active Core contract.",
+        "Module-Operations provider concord satisfies the active Core contract.",
+        "Module-Operations provider quillan satisfies the active Core contract.",
+        "Module-Operations provider scoreform satisfies the active Core contract.",
     )
     missing = tuple(fragment for fragment in required if fragment not in output)
     if missing:

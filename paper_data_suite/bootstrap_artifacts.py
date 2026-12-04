@@ -12,6 +12,7 @@ from paper_data_suite.artifact_verification import (
     verify_component_wheel,
     verify_release_tool_wheel,
 )
+from paper_data_suite.attention_artifact_store import ATTENTION_ARTIFACT_OWNERS
 from paper_data_suite.bootstrap import (
     BootstrapPlan,
     normalize_distribution_name,
@@ -128,6 +129,8 @@ def component_release_url(component: ComponentCompatibility) -> str:
 def required_component_artifacts(
     manifest: ReleaseCompatibilityManifest,
     plan: BootstrapPlan,
+    *,
+    retain_attention: bool = False,
 ) -> tuple[ArtifactRequirement, ...]:
     """Return exact component wheels needed by this safe, actionable plan."""
     if not plan.can_apply:
@@ -140,7 +143,11 @@ def required_component_artifacts(
     }
     requirements: list[ArtifactRequirement] = []
     for package_plan in plan.packages:
-        if package_plan.action != "install_missing":
+        if package_plan.action != "install_missing" and not (
+            retain_attention
+            and package_plan.action == "keep_exact"
+            and package_plan.component_id in ATTENTION_ARTIFACT_OWNERS
+        ):
             continue
         if package_plan.component_id == "suite":
             continue
@@ -180,8 +187,10 @@ def verify_required_artifacts(
     manifest: ReleaseCompatibilityManifest,
     plan: BootstrapPlan,
     artifact_directory: Path,
+    *,
+    retain_attention: bool = False,
 ) -> tuple[VerifiedArtifact, ...]:
-    """Authenticate only component wheels required by the current plan."""
+    """Authenticate component wheels required by the current plan."""
     directory = artifact_directory.expanduser().resolve()
     if not directory.is_dir():
         raise BootstrapArtifactError(
@@ -192,7 +201,9 @@ def verify_required_artifacts(
         item.component_id: item for item in manifest.components
     }
     verified: list[VerifiedArtifact] = []
-    for requirement in required_component_artifacts(manifest, plan):
+    for requirement in required_component_artifacts(
+        manifest, plan, retain_attention=retain_attention
+    ):
         component = components[requirement.component_id]
         path = directory / requirement.wheel
         try:

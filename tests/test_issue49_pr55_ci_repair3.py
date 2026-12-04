@@ -29,5 +29,8 @@ def test_native_source_bound_is_line_ending_independent() -> None:
 
 def test_combined_smoke_uses_truthful_historical_manifest_label() -> None:
     script = COMBINED.read_text(encoding="utf-8")
-    assert 'f"Historical manifest version: {application.version}"' in script
-    assert 'f"Suite-qualified version: {application.version}"' not in script
+    assert "component.component_id: component.historical_version" in script
+    assert 'f"  Historical manifest version: {historical}"' in script
+    assert 'f"  Installed version: {application.version}"' in script
+    assert "Historical manifest version: {application.version}" not in script
+    assert "Suite-qualified version: {application.version}" not in script

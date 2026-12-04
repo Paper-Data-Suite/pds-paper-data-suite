@@ -15,7 +15,7 @@ from packaging.specifiers import SpecifierSet
 from packaging.utils import canonicalize_name
 
 EXPECTED_DISTRIBUTION = "paper-data-suite"
-EXPECTED_VERSION = "0.1.0"
+EXPECTED_VERSION = "0.2.0"
 EXPECTED_RELEASE_STATUS = "release"
 EXPECTED_REQUIRES_PYTHON = ">=3.11"
 EXPECTED_CORE_RANGE = SpecifierSet(">=0.6.3,<0.7")

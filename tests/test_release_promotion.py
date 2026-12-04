@@ -17,9 +17,9 @@ _MANIFEST = (
 def test_promoted_identity_is_exact_and_release_status_is_final() -> None:
     manifest = json.loads(_MANIFEST.read_text(encoding="utf-8"))
 
-    assert __version__ == "0.1.0"
+    assert __version__ == "0.2.0"
     assert manifest["suite"]["distribution"] == "paper-data-suite"
-    assert manifest["suite"]["version"] == "0.1.0"
+    assert manifest["suite"]["version"] == "0.2.0"
     assert manifest["suite"]["release_status"] == "release"
 
 
@@ -38,7 +38,7 @@ def test_final_package_validator_requires_release_status() -> None:
         encoding="utf-8"
     )
 
-    assert 'EXPECTED_VERSION = "0.1.0"' in text
+    assert 'EXPECTED_VERSION = "0.2.0"' in text
     assert 'EXPECTED_RELEASE_STATUS = "release"' in text
     assert "compatibility manifest release status disagrees" in text
 

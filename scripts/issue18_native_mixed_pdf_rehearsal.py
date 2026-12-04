@@ -37,6 +37,7 @@ from paper_data_suite.returned_paper_installed_wheels import (
 )
 from paper_data_suite.returned_paper_ordered_dispatch import (
     DispatchDecisionV1,
+    OrderedDispatchResultV1,
     execute_prepared_paper_batch,
 )
 from paper_data_suite.returned_paper_preview_contract import (
@@ -320,15 +321,49 @@ def _verify_dispatch_results(
         raise WheelQualificationError("Quillan native result identity differs")
 
 
+def _synthetic_dispatch_diagnostic(
+    result: OrderedDispatchResultV1, captured: list[Any],
+) -> str:
+    """Expose only bounded synthetic outcome states and exception class names."""
+    from pds_core.module_dispatch import RouteDispatchFailure
+
+    pages = [
+        f"{page.page_number}:{page.status}:{page.failure_category or 'none'}"
+        for source in result.report.sources
+        for page in source.pages
+    ]
+    errors: list[str] = []
+    for outcome in captured:
+        if isinstance(outcome, RouteDispatchFailure):
+            chain: list[str] = []
+            error: BaseException | None = outcome.error
+            while error is not None and len(chain) < 5:
+                chain.append(type(error).__name__)
+                error = error.__cause__
+            errors.append(
+                f"{outcome.request.source_page_number}:" + ">".join(chain)
+            )
+    return (
+        f"status={result.status}; reason={result.reason}; "
+        f"attempted={result.attempted_pages}; pages={','.join(pages)}; "
+        f"errors={','.join(errors) or 'none'}"
+    )
+
+
 def qualify_native_mixed_pdf(root: Path) -> None:
     """One genuine native decode and exactly one dispatch for each approved page."""
+    if qualify_installed_profiles() != ("quillan", "scoreform"):
+        raise WheelQualificationError("installed producer profile pair differs")
+    _exercise_native_mixed_pdf(root)
+
+
+def _exercise_native_mixed_pdf(root: Path) -> None:
+    """Qualification-only common body; caller establishes exact composition."""
     from pds_core.module_dispatch import dispatch_routes
     from scoreform.work_paths import scoreform_work_paths
 
     if not _safe_empty_workspace(root):
         raise WheelQualificationError("an empty isolated temp workspace is required")
-    if qualify_installed_profiles() != ("quillan", "scoreform"):
-        raise WheelQualificationError("installed producer profile pair differs")
     scoreform = _make_scoreform_route(root)
     quillan = _make_quillan_route(root)
     original = root.parent / "suite18_native_mixed_synthetic.pdf"
@@ -412,7 +447,10 @@ def qualify_native_mixed_pdf(root: Path) -> None:
         or count_processing_outcomes(result.report)
         != (("handler_returned", 2),)
     ):
-        raise WheelQualificationError("ordered Core dispatch did not complete")
+        raise WheelQualificationError(
+            "ordered Core dispatch did not complete: "
+            + _synthetic_dispatch_diagnostic(result, captured)
+        )
     _verify_dispatch_results(tuple(captured), tuple(
         candidate.request for candidate in batch.candidates
     ))

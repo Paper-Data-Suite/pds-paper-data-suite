@@ -19,6 +19,11 @@ from paper_data_suite.returned_paper_action_time_readiness import (
     PaperActionTimeReadinessV1,
     inspect_paper_action_time_readiness,
 )
+from paper_data_suite.returned_paper_managed_readiness import (
+    inspect_managed_paper_readiness,
+    managed_host_supported,
+    managed_installation,
+)
 from paper_data_suite.returned_paper_runtime_probe import _isolated_supported_runtime
 
 _ADMISSION_VERSION: Final[str] = "1"
@@ -109,6 +114,14 @@ def inspect_live_paper_admission(wheelhouse: Path) -> LivePaperAdmissionV1:
     current-runtime checks are authoritative, and only during the action.
     This does not call #18, construct a teacher consent or invoke a handler.
     """
+    if managed_installation():
+        if not managed_host_supported():
+            return LivePaperAdmissionV1("unsupported_runtime")
+        if not _wheelhouse_safe(wheelhouse):
+            return LivePaperAdmissionV1("wheelhouse_unavailable")
+        if not inspect_managed_paper_readiness(wheelhouse):
+            return LivePaperAdmissionV1("audit_refused")
+        return LivePaperAdmissionV1("admitted", _APPROVED)
     if not _action_host_supported():
         return LivePaperAdmissionV1("unsupported_runtime")
     if not _wheelhouse_safe(wheelhouse):
@@ -157,7 +170,7 @@ def render_live_paper_admission(result: LivePaperAdmissionV1) -> str:
         "This does not authorize Core source retention or skip teacher consent.",
         "No handlers were invoked and no student records were changed.",
         "An accepted result is not a cached credential or provenance signature.",
-        "Live dispatch remains disconnected from Teacher Home in this slice.",
+        "Teacher Home requires a separate affirmative dispatch consent.",
     )) + "\n"
 
 

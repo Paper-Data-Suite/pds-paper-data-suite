@@ -32,6 +32,7 @@ _KNOWN_STATES = frozenset(
         "profile_not_checked", "profile_unqualified", "capability_absent",
         "not_evaluated", "evaluation_unavailable", "provider_failed",
         "result_invalid", "evaluated_empty", "evaluated_items",
+    "evaluated_partial",
     }
 )
 _STATUS_LABELS = {
@@ -47,6 +48,7 @@ _STATUS_LABELS = {
     "result_invalid": "Attention result invalid",
     "evaluated_empty": "Evaluated: no items reported",
     "evaluated_items": "Evaluated: attention reported",
+    "evaluated_partial": "Incomplete evaluation: attention may remain",
 }
 _MAX_CORE_ITEMS = 32
 _MAX_CORE_NOTICES = 16
@@ -126,21 +128,28 @@ def _validate_projection_fields(projection: AttentionProjection) -> None:
             or type(row.items) is not tuple
             or len(row.items) > _MAX_CORE_ITEMS
             or (
-                row.state in {"evaluated_empty", "evaluated_items"}
+                row.state in {"evaluated_empty", "evaluated_items", "evaluated_partial"}
                 and (
                     row.metadata_state != "declared_unvalidated"
                     or row.profile_state != "valid"
                 )
             )
             or (
-                row.state not in {"evaluated_empty", "evaluated_items"}
+                row.state not in {
+                    "evaluated_empty", "evaluated_items", "evaluated_partial",
+                }
                 and row.notice_count != 0
             )
         ):
             raise ValueError("invalid_attention_view")
-        if row.state in {"evaluated_empty", "evaluated_items"}:
-            evaluated += 1
-            if (row.state == "evaluated_empty") != (len(row.items) == 0):
+        if row.state in {"evaluated_empty", "evaluated_items", "evaluated_partial"}:
+            if row.state != "evaluated_partial":
+                evaluated += 1
+            if (
+                (row.state == "evaluated_empty" and row.items)
+                or (row.state == "evaluated_items" and not row.items)
+                or (row.state == "evaluated_partial" and row.notice_count == 0)
+            ):
                 raise ValueError("invalid_attention_view")
         elif row.items:
             raise ValueError("invalid_attention_view")
@@ -378,20 +387,33 @@ def _format_attention_display_checked(view: AttentionDisplay) -> str:
                 row.state == "evaluated_items" and row.reported_items == 0
             )
             or (
-                row.state != "evaluated_items" and row.reported_items != 0
+                row.state not in {"evaluated_items", "evaluated_partial"}
+                and row.reported_items != 0
             )
             or type(row.notice_count) is not int
             or not 0 <= row.notice_count <= _MAX_CORE_NOTICES
+            or (row.state == "evaluated_partial" and row.notice_count == 0)
         ):
             raise ValueError("invalid_attention_display")
         lines.append(f"{component.display_name}: {_STATUS_LABELS[row.state]}.")
         if not row.selected:
             lines.append("  Not selected by module filter.")
             continue
-        if row.state == "evaluated_items":
-            if not row.matching_items:
+        if row.state in {"evaluated_items", "evaluated_partial"}:
+            if row.state == "evaluated_partial":
+                lines.append(
+                    "  INCOMPLETE: uninspected sources may contain more work."
+                )
+            if row.state == "evaluated_items" and not row.matching_items:
                 lines.append(
                     "  No items match these filters; source still reported attention."
+                )
+            elif row.state == "evaluated_partial" and not row.matching_items:
+                lines.append(
+                    "  No inspected items match these filters; other sources may "
+                    "still require attention."
+                    if row.reported_items else
+                    "  No items confirmed in inspected sources; not an all-clear."
                 )
             for item in row.items:
                 if (
@@ -424,5 +446,5 @@ def _format_attention_display_checked(view: AttentionDisplay) -> str:
             lines.append(
                 f"  {row.notice_count} owner notice(s) omitted pending label review."
             )
-    lines.append("Provider-specific labels, owner actions and My Tasks are not shown.")
+    lines.append("Raw provider text, owner actions and My Tasks are not shown.")
     return "\n".join(lines) + "\n"

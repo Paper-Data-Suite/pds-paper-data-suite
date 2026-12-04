@@ -61,7 +61,7 @@ def test_plan_for_missing_environment_is_plan_only(
     output = capsys.readouterr().out
     assert result == 0
     assert "Environment action: create_environment" in output
-    assert "ScoreForm 0.10.0: install_missing" in output
+    assert "ScoreForm 0.13.0: install_missing" in output
     assert "No changes have been made." in output
     assert not target.exists()
 
@@ -134,12 +134,12 @@ def test_artifact_requirements_are_machine_readable(
         item["component_id"] for item in payload["required_artifacts"]
     ] == ["tooling:pip", "core", "vitrine"]
     assert payload["constraints"] == [
-        "paper-data-suite==0.1.0",
-        "pds-concord==0.2.0",
-        "pds-core==0.6.3",
+        "paper-data-suite==0.2.0",
+        "pds-concord==0.3.4",
+        "pds-core==0.6.7",
         "pds-vitrine==0.2.0",
-        "quillan==0.9.0",
-        "scoreform==0.10.0",
+        "quillan==0.10.6",
+        "scoreform==0.13.0",
     ]
     pip_requirement = payload["required_artifacts"][0]
     assert pip_requirement["url"].startswith(

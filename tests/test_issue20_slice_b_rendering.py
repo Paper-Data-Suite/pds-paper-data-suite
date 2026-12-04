@@ -245,12 +245,39 @@ def test_malicious_payload_text_and_action_remain_hidden() -> None:
     display = _display(_result(summaries=(summary,), notices=notices))
     text = format_attention_display(display)
     assert "owner count: 4" in text
+    assert display.rows[0].state == "evaluated_partial"
+    assert display.evaluated_modules == 0
+    assert "Coverage: 0/6 modules evaluated" in text
+    assert "INCOMPLETE: uninspected sources may contain more work" in text
     assert "1 owner notice(s) omitted pending label review" in text
     for forbidden in (
         secret, "private_student_token", "private_notice", "private_action",
         "private_work", "class_a",
     ):
         assert forbidden not in text and forbidden not in repr(display)
+
+
+def test_incomplete_empty_source_is_never_presented_as_clear() -> None:
+    notice = ModuleOperationsNotice(
+        code="owner_partial", summary="PRIVATE_SOURCE_DETAIL",
+    )
+    display = _display(_result(notices=(notice,)))
+    assert display.evaluated_modules == 0
+    assert display.rows[0].state == "evaluated_partial"
+    report = format_attention_display(display)
+    assert "Incomplete evaluation" in report
+    assert "not an all-clear" in report
+    assert "Evaluated: no items reported" not in report
+    assert "PRIVATE_SOURCE_DETAIL" not in report
+
+
+def test_forged_partial_without_notice_is_refused() -> None:
+    result = _result(summaries=(_summary(1),))
+    display = _display(result)
+    bad_row = replace(display.rows[0], state="evaluated_partial")
+    forged = replace(display, rows=(bad_row,) + display.rows[1:])
+    with pytest.raises(ValueError, match="invalid_attention_display"):
+        format_attention_display(forged)
 
 
 def test_forged_display_name_refused_before_rendering() -> None:

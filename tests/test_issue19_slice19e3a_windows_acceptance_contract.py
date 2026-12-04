@@ -54,7 +54,7 @@ def test_only_exact_approved_wheel_versions() -> None:
     assert "pds_core-0.6.6-py3-none-any.whl" in source
     assert "scoreform-0.13.0-py3-none-any.whl" in source
     assert "quillan-0.10.6-py3-none-any.whl" in source
-    assert "paper_data_suite-0.1.0-py3-none-any.whl" in source
+    assert "paper_data_suite-0.2.0-py3-none-any.whl" in source
     assert "pypdfium2>=5.13,<6" in source
     assert "zxing-cpp>=2.3,<3" in source
     assert "Pillow>=11,<13" in source

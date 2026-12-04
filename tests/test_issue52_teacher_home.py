@@ -145,7 +145,7 @@ def test_home_shows_exact_six_approved_apps_and_accurate_status() -> None:
     code, text = _run("q\n")
     assert code == 0
     assert "Notes & Tasks — not yet available" in text
-    assert "Attention Needed — not yet available" in text
+    assert "Attention Needed — manual, opt-in" in text
     assert "Recent Applications" in text
 
 
@@ -202,7 +202,7 @@ def test_planned_views_do_not_open_notes_or_provider_callbacks() -> None:
     assert touched == []
     assert "Core #238-#240" in text
     assert "no note was opened or saved" in text
-    assert "not evidence of zero attention" in text
+    assert "nothing is evaluated on entry" in text
 
 
 def test_home_and_help_navigation_and_eof() -> None:
@@ -247,7 +247,7 @@ def test_diagnostics_is_opt_in_and_does_not_exit_shell() -> None:
         calls.append("doctor")
         return 1
 
-    code, text = _run("12\n1\n12\n2\nq\n", doctor=doctor)
+    code, text = _run("12\n1\n\n12\n2\nm\nq\n", doctor=doctor)
     assert code == 0
     assert calls == ["doctor"]
     assert "Doctor completed (status 1)" in text
@@ -435,3 +435,56 @@ def test_unusable_terminal_input_exits_without_retry_loop() -> None:
     assert code == 0
     assert "Leaving Paper Data Suite" in output.getvalue()
     assert output.getvalue().count("Teacher Home") == 1
+
+
+@pytest.mark.parametrize("selection", ["1", "2"])
+@pytest.mark.parametrize("leave", ["", "b", "m", "q"])
+def test_diagnostic_result_stays_visible_until_navigation(
+    monkeypatch: pytest.MonkeyPatch, selection: str, leave: str,
+) -> None:
+    import paper_data_suite.teacher_home as home
+
+    clears: list[int] = []
+    calls: list[str] = []
+    output = FakeTerminal()
+
+    def clear(stream: StringIO) -> bool:
+        clears.append(len(stream.getvalue()))
+        return True
+
+    def doctor() -> int:
+        calls.append("doctor")
+        output.write("SYNTHETIC_DIAGNOSTIC_RESULT\n")
+        return 0
+
+    def help_text() -> None:
+        calls.append("help")
+        output.write("SYNTHETIC_HELP_RESULT\n")
+
+    class ObservingInput(FakeTerminal):
+        def readline(self, size: int = -1) -> str:
+            if len(calls) == 1 and len(clears) == 3:
+                assert "Enter / B / M: Teacher Home" in output.getvalue()
+                assert "SYNTHETIC_" in output.getvalue()
+            return super().readline(size)
+
+    monkeypatch.setattr(home, "clear_teacher_screen", clear)
+    code = run_teacher_home(
+        input_stream=ObservingInput(f"12\n{selection}\ninvalid\n{leave}\nq\n"),
+        output=output,
+        collect_inventory=_inventory,
+        launch=lambda _: pytest.fail("unexpected launch"),
+        doctor=doctor,
+        show_help=help_text,
+        recent=lambda: (),
+        observe_contract=_precontract,
+    )
+    assert code == 0
+    assert calls == ["doctor" if selection == "1" else "help"]
+    text = output.getvalue()
+    assert "Choose Enter, B, M, or Q." in text
+    assert text.count("Diagnostics Result" if selection == "1" else
+                      "Command-Line Help") == 1
+    assert len(clears) == (3 if leave == "q" else 4)
+    if leave != "q":
+        assert clears[-1] > text.index("Choose Enter, B, M, or Q.")

@@ -95,7 +95,7 @@ def test_apply_contract_installs_in_safe_pds_order() -> None:
     core_index = text.index('"Install exact authenticated Core"')
     suite_index = text.index('"Install exact authenticated suite"')
     optional_index = text.index(
-        '"Install exact authenticated $($PackagePlan.display_name)"'
+        '"Install exact authenticated optional component composition"'
     )
     setuptools_remove_index = text.index(
         '"Remove unneeded setuptools runtime tooling"'
@@ -113,6 +113,19 @@ def test_apply_contract_installs_in_safe_pds_order() -> None:
     assert "'--no-index'" in text
     assert "'--constraint', $ConstraintsPath" in text
     assert "--upgrade" not in text
+
+
+def test_optional_components_resolve_dependencies_as_one_batch() -> None:
+    text = _SCRIPT.read_text(encoding="utf-8")
+    # All declared optional wheels must be resolved together, not pip
+    # install one by one (which can upgrade Pillow past Concord's bound).
+    assert "$OptionalWheels = @()" in text
+    assert "$OptionalWheels += $ComponentWheel" in text
+    assert "'--only-binary=:all:'" in text
+    assert "'--constraint', $ConstraintsPath" in text
+    assert ") + $OptionalWheels" in text
+    assert '"Install exact authenticated optional component composition"' in text
+    assert '"Install exact authenticated $($PackagePlan.display_name)"' not in text
 
 
 def test_marker_finalization_occurs_only_after_pip_check() -> None:

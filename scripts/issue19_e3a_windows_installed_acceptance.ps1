@@ -99,7 +99,7 @@ try {
 }
 $suiteWheels = @(Get-ChildItem -LiteralPath $built -Filter 'paper_data_suite-*.whl' -File)
 if ($suiteWheels.Count -ne 1 -or
-    $suiteWheels[0].Name -cne 'paper_data_suite-0.1.0-py3-none-any.whl') {
+    $suiteWheels[0].Name -cne 'paper_data_suite-0.2.0-py3-none-any.whl') {
     throw 'The built Suite wheel is not the exact expected package.'
 }
 $names = @(
@@ -145,7 +145,7 @@ import pathlib
 import sys
 
 expected = {
-    "paper-data-suite": ("0.1.0", "paper_data_suite"),
+    "paper-data-suite": ("0.2.0", "paper_data_suite"),
     "pds-core": ("0.6.6", "pds_core"),
     "scoreform": ("0.13.0", "scoreform"),
     "quillan": ("0.10.6", "quillan"),

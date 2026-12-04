@@ -2,11 +2,10 @@
 
 ## Project status
 
-Paper Data Suite v0.1.0 is the first public teacher-pilot release line.
-
-The release source identity is `0.1.0`. Support applies to tagged/published
-release artifacts according to the policy below; `main` remains
-development-only and is not itself a supported release.
+Paper Data Suite is an early teacher-pilot project. The v0.2.0 release
+candidate follows v0.1.0. Support applies only to tagged/published release
+artifacts according to the policy below; `main` remains development-only
+and is not itself a supported release.
 
 Paper Data Suite is local-first. Local-first operation does not remove the need
 for appropriate filesystem access controls, backups, retention practices,
@@ -54,25 +53,16 @@ that a private security-reporting channel is needed.
 
 ## Support policy
 
-Paper Data Suite v0.1.x is an early teacher-pilot series, not an LTS line.
+Paper Data Suite is an early pilot series, not an LTS line.
 
-For published v0.1.x releases:
-
-- only the latest released `0.1.x` version is supported;
+- only the latest tagged/published pilot release is supported;
 - `main` remains development-only and is not a supported release;
-- when a newer `0.1.x` release supersedes an older one, the older pilot release
-  becomes unsupported;
+- a newer published pilot release supersedes the earlier release;
 - there is no guaranteed vulnerability-response SLA, maintenance window, or
   backport period;
 - fixes may require upgrading to the latest pilot release.
 
-The v0.1.x support boundary is:
-
-| Version | Status |
-| --- | --- |
-| `main` | Development only; never the supported release artifact |
-| `0.1.0` | First supported pilot release when tagged/published |
-| Newer `0.1.x` | Supersedes the prior `0.1.x` release when published |
+A candidate does not supersede an existing published release before publication.
 
 ## Scope and ownership
 

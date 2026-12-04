@@ -1,4 +1,4 @@
-"""Run the final Windows synthetic teacher-pilot smoke for v0.1.0."""
+"""Run the final Windows synthetic teacher-pilot smoke for v0.2.0."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -19,7 +20,7 @@ from paper_data_suite._version import __version__
 from paper_data_suite.compatibility import load_release_compatibility_manifest
 from paper_data_suite.release_tooling import load_release_tooling_contract
 
-EXPECTED_RELEASE_VERSION = "0.1.0"
+EXPECTED_RELEASE_VERSION = "0.2.0"
 
 
 class WindowsPilotSmokeError(RuntimeError):
@@ -97,7 +98,8 @@ def _download_release_artifacts(
             f"/releases/download/{release.tag}/{release.wheel}"
         )
         component_path = component_dir / release.wheel
-        _download(url, component_path)
+        # Avoid stale GitHub release-CDN redirects; hashes remain authoritative.
+        _download(url + "?pds_ci=" + secrets.token_hex(12), component_path)
         observed = _sha256(component_path)
         if observed != release.sha256:
             raise WindowsPilotSmokeError(
@@ -320,7 +322,7 @@ def run_windows_pilot(repo: Path) -> dict[str, object]:
     repo = repo.resolve()
     if os.name != "nt" or sys.platform != "win32":
         raise WindowsPilotSmokeError(
-            "The final v0.1.0 pilot smoke must run on Windows."
+            "The final v0.2.0 pilot smoke must run on Windows."
         )
     if __version__ != EXPECTED_RELEASE_VERSION:
         raise WindowsPilotSmokeError(

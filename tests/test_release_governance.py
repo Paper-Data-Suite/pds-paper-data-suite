@@ -43,8 +43,8 @@ def test_first_release_uses_alpha_classifier_with_promoted_identity() -> None:
         / "data"
         / "release_compatibility_v1.json"
     ).read_text(encoding="utf-8")
-    assert '0.1.0' in version_text
-    assert '"version": "0.1.0"' in manifest_text
+    assert '0.2.0' in version_text
+    assert '"version": "0.2.0"' in manifest_text
     assert '"release_status": "release"' in manifest_text
 
 
@@ -53,14 +53,14 @@ def test_publication_metadata_defines_release_support_without_stale_candidate_cl
     security = _SECURITY.read_text(encoding="utf-8")
     readme = _README.read_text(encoding="utf-8")
 
-    assert "only the latest released `0.1.x` version is supported" in security
+    assert "only the latest tagged/published pilot release is supported" in security
     assert "`main` remains development-only" in security
     assert "Private Vulnerability Reporting" in security
     assert "maintainer-confirmed" in security
     assert "tagged/published" in security
     assert "no supported public" not in security.lower()
 
-    assert "release-qualified Paper Data Suite `0.1.0`" in readme
+    assert "Paper Data Suite `0.2.0` release candidate" in readme
     assert "Support applies to the\ntagged/published release artifact" in readme
     assert "0.1.0.dev0" not in readme
     assert "current development build" not in readme

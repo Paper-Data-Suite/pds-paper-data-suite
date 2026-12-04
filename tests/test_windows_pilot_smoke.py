@@ -60,7 +60,7 @@ def test_isolated_env_removes_workspace_and_pythonpath(
 
 
 def test_runner_targets_promoted_release_identity() -> None:
-    assert smoke.EXPECTED_RELEASE_VERSION == "0.1.0"
+    assert smoke.EXPECTED_RELEASE_VERSION == "0.2.0"
 
 
 def test_release_artifact_downloader_uses_bundled_contracts() -> None:
@@ -105,3 +105,14 @@ def test_pilot_supplies_release_tooling_to_doctor_smokes(tmp_path: Path) -> None
     assert by_label["base installed wheel"].args[-1] == str(release_tool)
     assert "--release-tool-wheel" in by_label["combined installed suite"].args
     assert str(release_tool) in by_label["combined installed suite"].args
+
+
+def test_physical_pilot_uses_authenticated_artifacts_and_reports_failure() -> None:
+    from scripts import issue27_physical_teacher_home as physical
+
+    source = Path(physical.__file__).read_text(encoding="utf-8")
+    assert "_download_release_artifacts(components, artifacts)" in source
+    assert '"-ArtifactDirectory", str(artifacts)' in source
+    assert 'install_env.pop("PIP_NO_INDEX", None)' in source
+    assert "cwd=case, env=install_env" in source
+    assert 'print(f"PHYSICAL PILOT FAILED: {error}", file=sys.stderr)' in source

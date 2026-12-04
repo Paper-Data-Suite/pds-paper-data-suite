@@ -60,7 +60,7 @@ def assert_isolated_wheel_imports() -> None:
         raise RuntimeError("installed_environment_required")
     root = Path(sys.prefix).resolve(strict=True)
     for distribution, version, module_name in (
-        ("paper-data-suite", "0.1.0", "paper_data_suite"),
+        ("paper-data-suite", "0.2.0", "paper_data_suite"),
         ("pds-core", "0.6.6", "pds_core"),
     ):
         if metadata.version(distribution) != version:
@@ -181,8 +181,10 @@ def run_synthetic_witnesses() -> tuple[str, ...]:
         invocation_results=(positive, unavailable, failed),
     )
     assert len(partial.modules) == 6
-    assert partial.coverage == "partial" and partial.evaluated_modules == 1
-    assert _state(partial, "scoreform") == "evaluated_items"
+    # A notice makes ScoreForm incomplete, not a fully evaluated owner.
+    assert partial.coverage == "none_evaluated"
+    assert partial.evaluated_modules == 0
+    assert _state(partial, "scoreform") == "evaluated_partial"
     assert _state(partial, "quillan") == "evaluation_unavailable"
     assert _state(partial, "concord") == "provider_failed"
     assert _state(partial, "meridian") == "not_evaluated"
@@ -196,7 +198,7 @@ def run_synthetic_witnesses() -> tuple[str, ...]:
     assert row.items[0].owner_count is None
     assert row.items[0].category_label == GENERIC_ATTENTION_LABEL
     output = format_attention_display(visible)
-    assert "Coverage: 1/6" in output
+    assert "Coverage: 0/6" in output
     assert "count not supplied" in output and "1 additional matching" in output
     assert "owner count: 9" not in output
     for private in (_PRIVATE, "class_a", "work_20d", "open_work_20d",

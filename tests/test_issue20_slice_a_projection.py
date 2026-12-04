@@ -208,6 +208,9 @@ def test_private_strings_discarded_from_public_projection() -> None:
     projection = _project(_invoke(report=report))
     row = projection.for_module("scoreform")
     assert row is not None and row.notice_count == 1
+    assert row.state == "evaluated_partial"
+    assert projection.evaluated_modules == 0
+    assert projection.coverage == "none_evaluated"
     assert row.items[0].action is not None
     assert row.items[0].code == "review"
     assert secret not in repr(projection)

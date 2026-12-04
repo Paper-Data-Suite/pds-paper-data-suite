@@ -1,0 +1,264 @@
+name: Suite 21 fast Ruff
+
+on:
+  push:
+    branches:
+      - "21-integrate-scoreform-quillan-concord-attention"
+    paths:
+      - "scripts/issue21_*.py"
+      - "tests/test_issue21_*.py"
+      - "paper_data_suite/module_attention_selection.py"
+      - "paper_data_suite/module_attention_installed_custody.py"
+      - "paper_data_suite/module_attention_explicit_evaluation.py"
+      - "paper_data_suite/module_attention_projection.py"
+      - "paper_data_suite/module_attention_rendering.py"
+      - "paper_data_suite/module_attention_label_policy.py"
+      - "tests/test_issue20_slice_a_projection.py"
+      - "tests/test_issue20_slice_b_rendering.py"
+      - "tests/test_issue20_slice_c_privacy.py"
+      - "paper_data_suite/module_attention_teacher_workflow.py"
+      - "paper_data_suite/teacher_home.py"
+      - "paper_data_suite/teacher_screen_display.py"
+      - "paper_data_suite/windows_console_clear.py"
+      - "tests/test_issue52_teacher_home.py"
+      - ".github/workflows/issue21-fast-ruff.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ruff-issue21:
+    name: Issue 21 automated import/style gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.11"
+      - name: Install Ruff
+        run: python -m pip install "ruff>=0.15.18,<0.16"
+      - name: Show auto-fix diff if needed (read-only)
+        shell: bash
+        run: |
+          python -m ruff check --fix --diff \
+            scripts/issue21_scoreform_offline_preflight.py \
+            scripts/issue21_other_producers_offline_preflight.py \
+            scripts/issue21_disposable_selected_profiles.py \
+            scripts/issue21_native_attention_acceptance.py \
+            scripts/issue21_e3b_disposable_acceptance.py \
+            tests/test_issue21_slice_a_contract_audit.py \
+            tests/test_issue21_slice_b0_scope_selection.py \
+            tests/test_issue21_slice_b1_offline_scoreform.py \
+            tests/test_issue21_slice_c0d0_offline_producers.py \
+            tests/test_issue21_slice_e0_core067_release_pin.py \
+            tests/test_issue21_slice_e1_disposable_profiles.py \
+            tests/test_issue21_slice_e2a_synthetic_invocation.py \
+            tests/test_issue21_slice_e2b_native_attention.py \
+            paper_data_suite/module_attention_selection.py \
+            paper_data_suite/module_attention_installed_custody.py \
+            tests/test_issue21_slice_e3a_installed_custody.py \
+            paper_data_suite/module_attention_explicit_evaluation.py \
+            tests/test_issue21_slice_e3b_explicit_evaluation.py \
+            tests/test_issue21_slice_e3b_disposable_acceptance.py \
+            paper_data_suite/module_attention_teacher_workflow.py \
+            tests/test_issue21_slice_mvp_attention_home.py \
+            paper_data_suite/teacher_home.py \
+            tests/test_issue52_teacher_home.py \
+            tests/test_issue52_teacher_home_journeys.py \
+            paper_data_suite/teacher_screen_display.py \
+            paper_data_suite/windows_console_clear.py \
+            scripts/issue21_screen_clear_probe.py \
+            tests/test_issue21_slice_mvp_screen_clear.py \
+            paper_data_suite/module_attention_projection.py \
+            paper_data_suite/module_attention_rendering.py \
+            tests/test_issue20_slice_a_projection.py \
+            tests/test_issue20_slice_b_rendering.py \
+            tests/test_issue20_slice_c_privacy.py \
+            paper_data_suite/module_attention_label_policy.py \
+            tests/test_issue21_slice_mvp_reviewed_labels.py
+      - name: Enforce clean Ruff result
+        shell: bash
+        run: |
+          python -m ruff check \
+            scripts/issue21_scoreform_offline_preflight.py \
+            scripts/issue21_other_producers_offline_preflight.py \
+            scripts/issue21_disposable_selected_profiles.py \
+            scripts/issue21_native_attention_acceptance.py \
+            scripts/issue21_e3b_disposable_acceptance.py \
+            tests/test_issue21_slice_a_contract_audit.py \
+            tests/test_issue21_slice_b0_scope_selection.py \
+            tests/test_issue21_slice_b1_offline_scoreform.py \
+            tests/test_issue21_slice_c0d0_offline_producers.py \
+            tests/test_issue21_slice_e0_core067_release_pin.py \
+            tests/test_issue21_slice_e1_disposable_profiles.py \
+            tests/test_issue21_slice_e2a_synthetic_invocation.py \
+            tests/test_issue21_slice_e2b_native_attention.py \
+            paper_data_suite/module_attention_selection.py \
+            paper_data_suite/module_attention_installed_custody.py \
+            tests/test_issue21_slice_e3a_installed_custody.py \
+            paper_data_suite/module_attention_explicit_evaluation.py \
+            tests/test_issue21_slice_e3b_explicit_evaluation.py \
+            tests/test_issue21_slice_e3b_disposable_acceptance.py \
+            paper_data_suite/module_attention_teacher_workflow.py \
+            tests/test_issue21_slice_mvp_attention_home.py \
+            paper_data_suite/teacher_home.py \
+            tests/test_issue52_teacher_home.py \
+            tests/test_issue52_teacher_home_journeys.py \
+            paper_data_suite/teacher_screen_display.py \
+            paper_data_suite/windows_console_clear.py \
+            scripts/issue21_screen_clear_probe.py \
+            tests/test_issue21_slice_mvp_screen_clear.py \
+            paper_data_suite/module_attention_projection.py \
+            paper_data_suite/module_attention_rendering.py \
+            tests/test_issue20_slice_a_projection.py \
+            tests/test_issue20_slice_b_rendering.py \
+            tests/test_issue20_slice_c_privacy.py \
+            paper_data_suite/module_attention_label_policy.py \
+            tests/test_issue21_slice_mvp_reviewed_labels.py
+      - name: Install static-typing tools
+        run: |
+          python -m pip install \
+            "mypy>=1.15,<2" \
+            "packaging>=24,<27" \
+            "cryptography>=45,<47" \
+            "pytest>=8,<10"
+      - name: Fetch and hash official Core 0.6.7 wheel for type checks
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib
+          import urllib.request
+          from pathlib import Path
+
+          wheel = Path("/tmp/pds_core-0.6.7-py3-none-any.whl")
+          url = (
+              "https://github.com/Paper-Data-Suite/pds-core/releases/"
+              "download/v0.6.7/pds_core-0.6.7-py3-none-any.whl"
+          )
+          with urllib.request.urlopen(url, timeout=35) as handle:
+              data = handle.read(24 * 1024 * 1024 + 1)
+          expected = (
+              "f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd"
+          )
+          if len(data) > 24 * 1024 * 1024:
+              raise SystemExit("Core release wheel size bound exceeded")
+          if hashlib.sha256(data).hexdigest() != expected:
+              raise SystemExit("Core release wheel digest mismatch")
+          wheel.write_bytes(data)
+          PY
+          python -m pip install --no-deps \
+            /tmp/pds_core-0.6.7-py3-none-any.whl
+      - name: Enforce focused strict mypy
+        shell: bash
+        run: |
+          python -m mypy \
+            scripts/issue21_disposable_selected_profiles.py \
+            scripts/issue21_native_attention_acceptance.py \
+            scripts/issue21_e3b_disposable_acceptance.py \
+            tests/test_issue21_slice_e2a_synthetic_invocation.py \
+            tests/test_issue21_slice_e2b_native_attention.py \
+            paper_data_suite/module_attention_installed_custody.py \
+            tests/test_issue21_slice_e3a_installed_custody.py \
+            paper_data_suite/module_attention_explicit_evaluation.py \
+            tests/test_issue21_slice_e3b_explicit_evaluation.py \
+            tests/test_issue21_slice_e3b_disposable_acceptance.py \
+            paper_data_suite/module_attention_teacher_workflow.py \
+            tests/test_issue21_slice_mvp_attention_home.py \
+            paper_data_suite/teacher_home.py \
+            paper_data_suite/teacher_screen_display.py \
+            paper_data_suite/windows_console_clear.py \
+            scripts/issue21_screen_clear_probe.py \
+            tests/test_issue21_slice_mvp_screen_clear.py \
+            paper_data_suite/module_attention_projection.py \
+            paper_data_suite/module_attention_rendering.py \
+            paper_data_suite/module_attention_label_policy.py \
+            tests/test_issue21_slice_mvp_reviewed_labels.py
+      - name: Exercise E2A synthetic Core scope on published 0.6.7
+        shell: bash
+        run: |
+          python -m pytest -q -ra \
+            tests/test_issue21_slice_e2a_synthetic_invocation.py \
+            tests/test_issue21_slice_e2b_native_attention.py \
+            tests/test_issue21_slice_e3a_installed_custody.py \
+            paper_data_suite/module_attention_explicit_evaluation.py \
+            tests/test_issue21_slice_e3b_explicit_evaluation.py \
+            tests/test_issue21_slice_e3b_disposable_acceptance.py \
+            paper_data_suite/module_attention_teacher_workflow.py \
+            tests/test_issue21_slice_mvp_attention_home.py \
+            paper_data_suite/teacher_home.py \
+            tests/test_issue52_teacher_home.py \
+            tests/test_issue52_teacher_home_journeys.py \
+            paper_data_suite/teacher_screen_display.py \
+            tests/test_issue21_slice_mvp_screen_clear.py \
+            paper_data_suite/module_attention_projection.py \
+            paper_data_suite/module_attention_rendering.py \
+            tests/test_issue20_slice_a_projection.py \
+            tests/test_issue20_slice_b_rendering.py \
+            tests/test_issue20_slice_c_privacy.py \
+            paper_data_suite/module_attention_label_policy.py \
+            tests/test_issue21_slice_mvp_reviewed_labels.py
+      - name: Download and SHA-verify exact official producer wheels
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib
+          import urllib.request
+          from pathlib import Path
+
+          wheelhouse = Path("/tmp")
+          pins = (
+              (
+                  "pds-scoreform", "0.13.0",
+                  "scoreform-0.13.0-py3-none-any.whl",
+                  "4a4d158fda6e899f1835f3312ca8291622e2b1c7da219b349adf5e88b9b7c9b7",
+              ),
+              (
+                  "pds-quillan", "0.10.6",
+                  "quillan-0.10.6-py3-none-any.whl",
+                  "7dbe975c969e60cfda9a8489154450f95c4dc58a8d75afcfad92e7a3c026afbb",
+              ),
+              (
+                  "pds-concord", "0.3.4",
+                  "pds_concord-0.3.4-py3-none-any.whl",
+                  "35fbebf4338420c83047f0cb4a09d06b22bb493abf4d67e6082e59ae4fc35b23",
+              ),
+          )
+          for repository, version, filename, digest in pins:
+              url = (
+                  "https://github.com/Paper-Data-Suite/"
+                  f"{repository}/releases/download/v{version}/{filename}"
+              )
+              with urllib.request.urlopen(url, timeout=35) as response:
+                  data = response.read(48 * 1024 * 1024 + 1)
+              if len(data) > 48 * 1024 * 1024:
+                  raise SystemExit("Published wheel exceeds input limit")
+              if hashlib.sha256(data).hexdigest() != digest:
+                  raise SystemExit("Published wheel SHA mismatch")
+              (wheelhouse / filename).write_bytes(data)
+          PY
+      - name: Install exact owner wheels without invoking optional callbacks
+        shell: bash
+        run: |
+          python -m pip install --no-deps --no-index \
+            /tmp/scoreform-0.13.0-py3-none-any.whl \
+            /tmp/quillan-0.10.6-py3-none-any.whl \
+            /tmp/pds_concord-0.3.4-py3-none-any.whl
+      - name: E3A verify actual installed source bytes for each owner
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          from paper_data_suite.module_attention_installed_custody import (
+              inspect_installed_owner,
+          )
+
+          for owner in ("scoreform", "quillan", "concord"):
+              receipt = inspect_installed_owner(Path("/tmp"), owner)
+              if receipt.code != "installed_payload_matched":
+                  raise SystemExit(f"E3A installed payload refused: {owner}: {receipt.code}")
+              print(f"PDS21_E3A_CUSTODY {owner}:installed_payload_matched")
+          PY

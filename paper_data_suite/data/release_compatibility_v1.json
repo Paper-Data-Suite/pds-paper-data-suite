@@ -20,19 +20,22 @@
         },
         "paper_data_suite.publication_producers": {
           "concord": "concord.pds_publication:get_publication_producer_profile"
+        },
+        "paper_data_suite.module_operations": {
+          "concord": "concord.pds_operations:get_module_operations_profile"
         }
       },
       "external_prerequisites": [],
       "import_name": "concord",
       "release": {
-        "sha256": "e7f0171e8fd54eaa6ab0fd71580378bdd5ee8577a686890cd470dac83f7a619e",
-        "tag": "v0.2.0",
-        "wheel": "pds_concord-0.2.0-py3-none-any.whl"
+        "sha256": "35fbebf4338420c83047f0cb4a09d06b22bb493abf4d67e6082e59ae4fc35b23",
+        "tag": "v0.3.4",
+        "wheel": "pds_concord-0.3.4-py3-none-any.whl"
       },
       "repository": "Paper-Data-Suite/pds-concord",
       "required": false,
       "requires_python": ">=3.11",
-      "version": "0.2.0"
+      "version": "0.3.4"
     },
     {
       "capabilities": [
@@ -49,19 +52,20 @@
           "pds-core": "pds_core.cli:main"
         },
         "paper_data_suite.modules": {},
-        "paper_data_suite.publication_producers": {}
+        "paper_data_suite.publication_producers": {},
+        "paper_data_suite.module_operations": {}
       },
       "external_prerequisites": [],
       "import_name": "pds_core",
       "release": {
-        "tag": "v0.6.3",
-        "wheel": "pds_core-0.6.3-py3-none-any.whl",
-        "sha256": "98d7596ce0eed26e4d56a17bbbbd644db3014259b56a45783a173fe8237af5e5"
+        "tag": "v0.6.7",
+        "wheel": "pds_core-0.6.7-py3-none-any.whl",
+        "sha256": "f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd"
       },
       "repository": "Paper-Data-Suite/pds-core",
       "required": true,
       "requires_python": ">=3.11",
-      "version": "0.6.3"
+      "version": "0.6.7"
     },
     {
       "capabilities": [
@@ -83,6 +87,9 @@
         },
         "paper_data_suite.publication_producers": {
           "quillan": "quillan.pds_publication:get_publication_producer_profile"
+        },
+        "paper_data_suite.module_operations": {
+          "quillan": "quillan.pds_operations:get_module_operations_profile"
         }
       },
       "external_prerequisites": [
@@ -102,14 +109,14 @@
       ],
       "import_name": "quillan",
       "release": {
-        "sha256": "4e3bf92287d1a140a6edc062abcb759c02eb811c9ba4e2212e9c4878d3a07f1c",
-        "tag": "v0.9.0",
-        "wheel": "quillan-0.9.0-py3-none-any.whl"
+        "sha256": "7dbe975c969e60cfda9a8489154450f95c4dc58a8d75afcfad92e7a3c026afbb",
+        "tag": "v0.10.6",
+        "wheel": "quillan-0.10.6-py3-none-any.whl"
       },
       "repository": "Paper-Data-Suite/pds-quillan",
       "required": false,
       "requires_python": ">=3.11",
-      "version": "0.9.0"
+      "version": "0.10.6"
     },
     {
       "capabilities": [
@@ -131,6 +138,9 @@
         },
         "paper_data_suite.publication_producers": {
           "scoreform": "scoreform.pds_publication:get_publication_producer_profile"
+        },
+        "paper_data_suite.module_operations": {
+          "scoreform": "scoreform.pds_operations:get_module_operations_profile"
         }
       },
       "external_prerequisites": [
@@ -150,14 +160,14 @@
       ],
       "import_name": "scoreform",
       "release": {
-        "sha256": "04c79c9b884040e3fc32b2551a4ad4fa6c63d4d04f1094b648e223bbb3c076d0",
-        "tag": "v0.10.0",
-        "wheel": "scoreform-0.10.0-py3-none-any.whl"
+        "sha256": "4a4d158fda6e899f1835f3312ca8291622e2b1c7da219b349adf5e88b9b7c9b7",
+        "tag": "v0.13.0",
+        "wheel": "scoreform-0.13.0-py3-none-any.whl"
       },
       "repository": "Paper-Data-Suite/pds-scoreform",
       "required": false,
       "requires_python": ">=3.11",
-      "version": "0.10.0"
+      "version": "0.13.0"
     },
     {
       "capabilities": [
@@ -173,7 +183,8 @@
           "vitrine": "vitrine.cli:main"
         },
         "paper_data_suite.modules": {},
-        "paper_data_suite.publication_producers": {}
+        "paper_data_suite.publication_producers": {},
+        "paper_data_suite.module_operations": {}
       },
       "external_prerequisites": [],
       "import_name": "vitrine",
@@ -202,6 +213,6 @@
   "suite": {
     "distribution": "paper-data-suite",
     "release_status": "release",
-    "version": "0.1.0"
+    "version": "0.2.0"
   }
 }

@@ -172,3 +172,15 @@ def test_filename_mismatch_fails(tmp_path: Path) -> None:
         match="filename mismatch",
     ):
         verify_component_wheel(_with_test_digest(component, digest), wheel)
+
+
+def test_missing_declared_operations_entry_point_fails(tmp_path: Path) -> None:
+    component = _component("quillan")
+    wheel = tmp_path / component.release.wheel
+    altered = tuple(
+        item for item in component.entry_points
+        if item.group != "paper_data_suite.module_operations"
+    )
+    digest = _write_wheel(wheel, component, entry_points=altered)
+    with pytest.raises(ArtifactVerificationError, match="entry-point metadata"):
+        verify_component_wheel(_with_test_digest(component, digest), wheel)

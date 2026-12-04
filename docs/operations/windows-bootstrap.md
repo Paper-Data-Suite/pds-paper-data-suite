@@ -1,7 +1,7 @@
 # Verified Windows bootstrap and update planning
 
 This document defines the supported Windows bootstrap workflow for the Paper
-Data Suite shell during the `0.1.0.dev0` development line. It is an operational
+Data Suite shell for the v0.2.0 release candidate. It is an operational
 security contract, not a general-purpose Python package installer or updater.
 
 The bootstrap composes one explicit suite release from one authenticated
@@ -92,10 +92,10 @@ The default target is version-qualified:
 %LOCALAPPDATA%\Paper Data Suite\envs\<suite-version>\
 ```
 
-For the current development build:
+For the v0.2.0 release candidate:
 
 ```text
-%LOCALAPPDATA%\Paper Data Suite\envs\0.1.0.dev0\
+%LOCALAPPDATA%\Paper Data Suite\envs\0.2.0\
 ```
 
 Use `-EnvironmentPath` to choose another dedicated path. The workflow rejects
@@ -126,7 +126,7 @@ The v1 marker contains only software-composition identity:
   "compatibility_manifest_sha256": "<sha256>",
   "contract_version": "1",
   "record_type": "paper_data_suite_environment",
-  "suite_version": "0.1.0.dev0"
+  "suite_version": "0.2.0"
 }
 ```
 
@@ -383,7 +383,7 @@ Plan against an explicit dedicated environment without optional components:
 .\scripts\bootstrap_windows.ps1 `
   -SuiteWheel $suiteWheel `
   -SuiteWheelSha256 $suiteHash `
-  -EnvironmentPath 'C:\PDS Environments\0.1.0.dev0'
+  -EnvironmentPath 'C:\PDS Environments\0.2.0'
 ```
 
 ## Deliberate non-goals
