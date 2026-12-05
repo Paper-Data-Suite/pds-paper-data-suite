@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "release_commit": "05ab5ba3c1878528fdad5e6ada61527a87de29f8",
+  "release_tree": "bf54e606862656c811e4eef8d01504dfbac740f6",
+  "production": {
+    "architecture": "win-amd64",
+    "python": "3.13.15",
+    "distributions": {
+      "paper-data-suite": "0.1.0",
+      "pds-core": "0.6.6",
+      "scoreform": "0.13.0",
+      "quillan": "0.10.6",
+      "pds-concord": "0.3.4",
+      "pds-meridian": "0.4.2",
+      "pds-vitrine": "0.3.0",
+      "pds-portia": "0.2.0"
+    }
+  },
+  "candidate": {
+    "architecture": "win-arm64",
+    "python": "3.13.17",
+    "managed_components": [
+      "concord",
+      "quillan",
+      "scoreform"
+    ],
+    "local_extensions": [
+      "pds-meridian",
+      "pds-vitrine",
+      "pds-portia"
+    ],
+    "distributions": [
+      {
+        "distribution": "paper-data-suite",
+        "package": "paper_data_suite",
+        "repository": "Paper-Data-Suite/pds-paper-data-suite",
+        "version": "0.2.0",
+        "wheel": "paper_data_suite-0.2.0-py3-none-any.whl",
+        "sha256": "9d24c59aaad32d00bc2f6f3e6906d814537e947ce3b4122ad75a7b7bf30346fc",
+        "role": "suite",
+        "launcher": "pds"
+      },
+      {
+        "distribution": "pds-core",
+        "package": "pds_core",
+        "repository": "Paper-Data-Suite/pds-core",
+        "version": "0.6.7",
+        "wheel": "pds_core-0.6.7-py3-none-any.whl",
+        "sha256": "f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd",
+        "role": "base",
+        "launcher": "core"
+      },
+      {
+        "distribution": "scoreform",
+        "package": "scoreform",
+        "repository": "Paper-Data-Suite/pds-scoreform",
+        "version": "0.13.0",
+        "wheel": "scoreform-0.13.0-py3-none-any.whl",
+        "sha256": "4a4d158fda6e899f1835f3312ca8291622e2b1c7da219b349adf5e88b9b7c9b7",
+        "role": "base",
+        "launcher": "scoreform"
+      },
+      {
+        "distribution": "quillan",
+        "package": "quillan",
+        "repository": "Paper-Data-Suite/pds-quillan",
+        "version": "0.10.6",
+        "wheel": "quillan-0.10.6-py3-none-any.whl",
+        "sha256": "7dbe975c969e60cfda9a8489154450f95c4dc58a8d75afcfad92e7a3c026afbb",
+        "role": "base",
+        "launcher": "quillan"
+      },
+      {
+        "distribution": "pds-concord",
+        "package": "concord",
+        "repository": "Paper-Data-Suite/pds-concord",
+        "version": "0.3.4",
+        "wheel": "pds_concord-0.3.4-py3-none-any.whl",
+        "sha256": "35fbebf4338420c83047f0cb4a09d06b22bb493abf4d67e6082e59ae4fc35b23",
+        "role": "base",
+        "launcher": "concord"
+      },
+      {
+        "distribution": "pds-meridian",
+        "package": "meridian",
+        "repository": "Paper-Data-Suite/pds-meridian",
+        "version": "0.4.2",
+        "wheel": "pds_meridian-0.4.2-py3-none-any.whl",
+        "sha256": "484f0ba3d7ca47d392bae26573c299eb02089d23a5caa3bd11c3ce3ddb45ead5",
+        "role": "extension",
+        "launcher": "meridian"
+      },
+      {
+        "distribution": "pds-vitrine",
+        "package": "vitrine",
+        "repository": "Paper-Data-Suite/pds-vitrine",
+        "version": "0.3.0",
+        "wheel": "pds_vitrine-0.3.0-py3-none-any.whl",
+        "sha256": "69d2d1ea8a90b5d25c813da3c852232a0e0a9e7094e2b4d217f22662022596b8",
+        "role": "extension",
+        "launcher": "vitrine"
+      },
+      {
+        "distribution": "pds-portia",
+        "package": "portia",
+        "repository": "Paper-Data-Suite/pds-portia",
+        "version": "0.2.0",
+        "wheel": "pds_portia-0.2.0-py3-none-any.whl",
+        "sha256": "7ae545e62740b4411736fc55e572a86384ed8714f1f65346d65e36a7943f3550",
+        "role": "extension",
+        "launcher": "portia"
+      }
+    ]
+  },
+  "tooling": {
+    "wheel": "pip-26.2.1-py3-none-any.whl",
+    "sha256": "71138adf1f4ca900cdb7d289c21b7494329f2332b6d85f0e1c42108c0384ed3e",
+    "url": "https://files.pythonhosted.org/packages/f3/6e/1736e5b4ae2b778ef2f81c47d797de9f891d4d8acb047a24ca37a60294dd/pip-26.2.1-py3-none-any.whl"
+  }
+}
