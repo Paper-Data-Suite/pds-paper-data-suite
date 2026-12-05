@@ -85,15 +85,23 @@ if case == "core":
     ):
         m[function](workspace / directory)
 elif case == "scoreform_generated":
+    workspace.rmdir()
     m = runpy.run_path(str(
         source / "verify_installed_guided_scan_to_results_acceptance.py"
     ))
     m["verify"](workspace, version="0.13.0", expected_core_version="0.6.7")
 elif case == "scoreform_publication":
+    workspace.rmdir()
     m = runpy.run_path(str(source / "verify_installed_producer_acceptance.py"))
     m["run_acceptance"](workspace, version="0.13.0",
                         expected_core_version="0.6.7")
 elif case == "quillan_review":
+    fixture = runpy.run_path(str(source / "run_installed_acceptance.py"))
+    workspace.rmdir()
+    result = fixture["_run_full_workflow"](
+        workspace, work=work, env=os.environ.copy(),
+    )
+    assert result["module_qualified"] is True
     m = runpy.run_path(str(source / "verify_installed_class_set_acceptance.py"))
     # Use the native workflow functions. Do not change the historical
     # command-line version choices or pretend this is its original release.
@@ -193,10 +201,16 @@ elif case == "suite_paper":
     from paper_data_suite.returned_paper_managed_readiness import (
         inspect_managed_paper_readiness,
     )
+    from tempfile import TemporaryDirectory
     assert inspect_managed_paper_readiness(managed_attention_artifact_directory())
-    _exercise_native_mixed_pdf(workspace)
-    for decision in ("cancel_first", "retain_only", "cancel_second", "dispatch"):
-        _run_case(work, None, decision)
+    with TemporaryDirectory(prefix="pds65-paper-native-") as tmp:
+        native_workspace = Path(tmp).resolve() / "suite18_synthetic_workspace"
+        native_workspace.mkdir()
+        _exercise_native_mixed_pdf(native_workspace)
+    with TemporaryDirectory(prefix="pds65-paper-home-") as tmp:
+        parent = Path(tmp).resolve()
+        for decision in ("cancel_first", "retain_only", "cancel_second", "dispatch"):
+            _run_case(parent, None, decision)
 else:
     raise ValueError("unknown qualification case")
 print("PDS65_CASE_PASS=" + case, flush=True)
@@ -236,6 +250,7 @@ def bounded_exception_type(stderr: str) -> str:
 
 def run_case(
     python: Path, scratch: Path, sources: Path, case: str, owner: str,
+    *, diagnostics: Path | None = None,
 ) -> dict[str, Any]:
     work = scratch / case
     work.mkdir()
@@ -257,6 +272,11 @@ def run_case(
             capture_output=True, text=True, encoding="utf-8", errors="replace",
             timeout=900, check=False,
         )
+        if diagnostics is not None:
+            (diagnostics / (case + ".log")).write_text(
+                "STDOUT\n" + outcome.stdout + "\nSTDERR\n" + outcome.stderr,
+                encoding="utf-8",
+            )
         passed = (
             outcome.returncode == 0
             and f"PDS65_CASE_PASS={case}" in outcome.stdout.splitlines()
@@ -270,7 +290,16 @@ def run_case(
             "reason": f"child_exit_{outcome.returncode}",
             "exception_type": bounded_exception_type(outcome.stderr),
         }
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as error:
+        if diagnostics is not None:
+            def decoded(value: str | bytes | None) -> str:
+                if isinstance(value, bytes):
+                    return value.decode("utf-8", errors="replace")
+                return value or ""
+            (diagnostics / (case + ".log")).write_text(
+                "STDOUT\n" + decoded(error.stdout) + "\nSTDERR\n"
+                + decoded(error.stderr), encoding="utf-8",
+            )
         return {"case": case, "status": "FAIL", "reason": "timeout"}
 
 

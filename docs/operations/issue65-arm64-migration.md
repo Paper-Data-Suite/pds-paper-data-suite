@@ -58,3 +58,15 @@ Meridian grade-item calculation uses synthetic fixture evidence, not a live
 classroom import. Suite inventory/launcher help and Doctor do not substitute for
 interactive launch/return acceptance. These limitations remain explicit; the
 first receipt is a functional candidate result, not cutover authorization.
+
+## First Surface receipt and targeted retest
+
+The first native installation passed with all eight exact PDS versions and
+native dependency inspection; seven functional cases passed, four failed.
+The ScoreForm provenance programs require absent roots, Quillan class-set
+requires the synthetic full workflow seed, and the mixed-paper fixture requires
+a named root under the child TEMP. Repair these harness preconditions without
+weakening the owner's assertions. Retest only the four outstanding cases on
+the retained candidate, rechecking prior candidate and production metadata.
+Keep full synthetic child output in local per-case logs for diagnosis; the
+receipt contains bounded statuses. No reinstall or cutover is authorized.

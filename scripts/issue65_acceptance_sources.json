@@ -89,5 +89,12 @@
     "path": "scripts/live_installed_acceptance_negative.py",
     "blob": "c876ba448c59cfff64f23008489c33ddd7836e73",
     "size": 23633
+  },
+  {
+    "repo": "pds-quillan",
+    "ref": "93cf0ae84887d79377e6f77c1d0c818af24688a5",
+    "path": "scripts/run_installed_acceptance.py",
+    "blob": "0e962149d7c4e90b8433f55e9160fbe3eb06f49e",
+    "size": 40648
   }
 ]

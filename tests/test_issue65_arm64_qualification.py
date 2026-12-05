@@ -12,7 +12,7 @@ from scripts.issue65_arm64_qualification import (
 
 def test_release_harness_pins_are_finite_and_cover_owners() -> None:
     pins = json.loads(SOURCE_PINS.read_text(encoding="utf-8"))
-    assert len(pins) == 13
+    assert len(pins) == 14
     assert len({(pin["repo"], pin["path"]) for pin in pins}) == len(pins)
     assert {pin["repo"] for pin in pins} == {
         "pds-core", "pds-scoreform", "pds-quillan", "pds-concord",
