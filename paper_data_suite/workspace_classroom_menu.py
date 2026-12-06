@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
+from importlib import import_module
+from pathlib import Path
 from typing import TextIO
 from uuid import uuid4
 
@@ -13,12 +16,16 @@ from paper_data_suite.teacher_experience_contracts import ClassroomMenuInterface
 class ClassroomReturn:
     quit_suite: bool = False
     lines: tuple[str, ...] = ()
+    workspace_may_have_changed: bool = False
 
 
-_UNCERTAIN = ClassroomReturn(lines=(
-    "The classroom menu did not return a valid outcome.",
-    "Changes may have been made. Inspect authoritative Core state before retrying.",
-))
+_UNCERTAIN = ClassroomReturn(
+    lines=(
+        "The classroom menu did not return a valid outcome.",
+        "Changes may have been made. Inspect authoritative Core state before retrying.",
+    ),
+    workspace_may_have_changed=True,
+)
 
 
 def invoke_classroom_menu(
@@ -80,7 +87,7 @@ def invoke_classroom_menu(
         message = result.message
         if (
             type(message) is not str or not message.strip()
-            or len(message) > 1000 or not message.isprintable()
+            or len(message) > 512 or not message.isprintable()
             or token in message
         ):
             return _UNCERTAIN
@@ -99,6 +106,65 @@ def invoke_classroom_menu(
         # Home has no cached class/student/work selection. Its next iteration
         # rebuilds the inventory, and each consequential workflow independently
         # resolves current workspace/context; no Core result grants permission.
-        return ClassroomReturn(quit_suite=exit_kind == "quit", lines=tuple(lines))
+        return ClassroomReturn(
+            quit_suite=exit_kind == "quit", lines=tuple(lines),
+            workspace_may_have_changed="workspace" in {scope.value for scope in scopes},
+        )
     except (Exception, KeyboardInterrupt):
         return _UNCERTAIN
+
+
+
+def inspect_classroom_return_context(
+    outcome: ClassroomReturn,
+    *,
+    importer: Callable[[str], object] = import_module,
+) -> tuple[str, ...]:
+    """Resolve fresh Core context without retaining paths or reading rosters.
+
+    Home owns no selected class, student or work item. Attention and paper
+    workflows obtain their own fresh context when explicitly selected; module
+    launches start a new foreground process. This check is a status notice,
+    not authorization for those operations.
+    """
+    try:
+        workspace = importer("pds_core.workspace")
+        status = getattr(workspace, "inspect_workspace_root")()
+        root = status.root
+        source = status.source
+        if not (
+            isinstance(root, Path)
+            and root.is_absolute()
+            and type(source) is str
+            and source in {"environment", "saved_config", "default", "explicit"}
+            and type(status.exists) is bool
+            and type(status.is_dir) is bool
+        ):
+            raise ValueError("invalid Core workspace observation")
+        notices: list[str] = []
+        if outcome.workspace_may_have_changed and source == "environment":
+            notices.append(
+                "The active workspace is still determined by the environment "
+                "override, not the saved preference."
+            )
+        if not status.exists or not status.is_dir:
+            notices.append(
+                "The resolved workspace is unavailable. Review workspace settings "
+                "before classroom work."
+            )
+        else:
+            years = importer("pds_core.school_years")
+            year = getattr(years, "get_active_school_year")(root)
+            if year is None:
+                notices.append(
+                    "No active school year. Open a school year before "
+                    "year-dependent classroom work."
+                )
+            elif not isinstance(year, str) or not year.strip():
+                raise ValueError("invalid Core school-year observation")
+        return tuple(notices)
+    except (Exception, KeyboardInterrupt):
+        return (
+            "Current Core context could not be confirmed. Review workspace and "
+            "school-year settings before classroom work.",
+        )

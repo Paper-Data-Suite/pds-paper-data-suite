@@ -13,3 +13,15 @@ Batch B will qualify the full exit/durability matrix, actual context resolution
 and output failure behavior, and Batch C will qualify the real installed menu
 on both architectures. No production environment or Core record change is
 authorized by this source candidate.
+
+## Batch A acceptance / Batch B candidate
+
+Claw source qualification at 01f0aa1109371d9597601bd2b0b76ff9c899bcfe:
+Ruff and strict mypy (3 files) passed; 75 focused tests passed, 2 skipped
+because the development Core lacks the newer header and recognizer primitives.
+Batch B adds the exit/durability matrix, invalid/uncertain receipt coverage,
+action-time capability loss, read-only post-return workspace/year resolution,
+environment-override notices and result-display failure handling. Home owns
+no class/student/work cache; actual producer launches and explicit Attention
+and returned-paper workflows retain their existing fresh-context checks.
+No production data is needed. Installed Core 0.6.7 acceptance remains Batch C.

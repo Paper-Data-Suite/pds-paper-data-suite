@@ -35,7 +35,11 @@ from paper_data_suite.teacher_experience_contracts import (
     observe_core_teacher_contract,
 )
 from paper_data_suite.teacher_screen_display import clear_teacher_screen
-from paper_data_suite.workspace_classroom_menu import invoke_classroom_menu
+from paper_data_suite.workspace_classroom_menu import (
+    ClassroomReturn,
+    inspect_classroom_return_context,
+    invoke_classroom_menu,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,8 +58,7 @@ class HomeApplication:
 _WORKFLOWS: tuple[tuple[str, str, str], ...] = (
     (
         "Workspace & Classroom Management",
-        "A callable classroom administration menu is not yet qualified. "
-        "Core #241-#242 and Suite #53 own that integration.",
+        "Open the Core-owned administration menu when locally compatible.",
         "Existing standalone commands: pds workspace and pds setup.",
     ),
     (
@@ -464,6 +467,9 @@ def run_teacher_home(
         observe_core_teacher_contract
     ),
     core_importer: Callable[[str], object] = import_module,
+    refresh_classroom_context: Callable[[ClassroomReturn], tuple[str, ...]] = (
+        inspect_classroom_return_context
+    ),
 ) -> int:
     """Run an injected foreground shell; zero settings/workspace writes on entry."""
     header = _Header(probe=observe_contract, importer=core_importer)
@@ -566,16 +572,25 @@ def run_teacher_home(
                     input_stream=input_stream, output=output,
                 ),
             )
-            if outcome.lines:
-                header.print("Classroom Management Result", output=output)
-                output.write("\n".join(outcome.lines) + "\n")
-                if not outcome.quit_suite and _wait_on_diagnostic_result(
-                    input_stream, output,
-                ):
+            # No retained class or work selection survives a Home visit. The
+            # refresh is read-only even after NO_CHANGE or uncertain outcomes.
+            lines = outcome.lines + refresh_classroom_context(outcome)
+            try:
+                if lines:
+                    header.print("Classroom Management Result", output=output)
+                    output.write("\n".join(lines) + "\n")
+                    if not outcome.quit_suite and _wait_on_diagnostic_result(
+                        input_stream, output,
+                    ):
+                        return 0
+                if outcome.quit_suite:
+                    output.write("Leaving Paper Data Suite.\n")
+                    output.flush()
                     return 0
-            if outcome.quit_suite:
-                output.write("Leaving Paper Data Suite.\n")
-                return 0
+            except (OSError, UnicodeError, ValueError, KeyboardInterrupt):
+                # A lost terminal does not reverse an already committed write.
+                # Do not retry the Core call or resume another operation.
+                return 1
             continue
         if choice == "8":
             title, detail, alternative = _WORKFLOWS[1]

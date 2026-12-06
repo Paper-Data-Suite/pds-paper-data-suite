@@ -159,7 +159,12 @@ def observe_classroom_menu(
 ) -> ClassroomMenuObservation:
     """Check public interface shape without opening Core records or menus."""
     try:
-        observed = probe()
+        try:
+            observed = probe()
+        except CoreTeacherContractError:
+            return ClassroomMenuObservation(
+                None, "Core teacher contract is incompatible or malformed."
+            )
         if not observed.contract_present:
             return ClassroomMenuObservation(None, "Core teacher contract unavailable.")
         if not _CLASSROOM_TOKENS.issubset(observed.advertised_capabilities):
