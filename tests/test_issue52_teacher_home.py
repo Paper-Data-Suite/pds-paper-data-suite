@@ -200,8 +200,8 @@ def test_planned_views_do_not_open_notes_or_provider_callbacks() -> None:
     )
     assert code == 0
     assert touched == []
-    assert "Core #238-#240" in text
-    assert "no note was opened or saved" in text
+    assert "Core teacher contract unavailable" in text
+    assert "No note was opened or saved" in text
     assert "nothing is evaluated on entry" in text
 
 

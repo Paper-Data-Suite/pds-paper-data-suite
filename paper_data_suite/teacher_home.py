@@ -27,12 +27,18 @@ from paper_data_suite.evergreen_local_application_inventory import (
 )
 from paper_data_suite.evergreen_local_compatibility import LocalInspectionError
 from paper_data_suite.evergreen_local_registry import APPROVED_COMPONENTS
+from paper_data_suite.notes_tasks_menu import (
+    inspect_notes_return_context,
+    invoke_notes_menu,
+)
 from paper_data_suite.settings import SuiteSettingsError, load_suite_settings
+from paper_data_suite.shared_teacher_menu import SharedMenuReturn
 from paper_data_suite.teacher_experience_contracts import (
     CoreTeacherContractError,
     CoreTeacherContractObservation,
     observe_classroom_menu,
     observe_core_teacher_contract,
+    observe_notes_menu,
 )
 from paper_data_suite.teacher_screen_display import clear_teacher_screen
 from paper_data_suite.workspace_classroom_menu import (
@@ -63,9 +69,8 @@ _WORKFLOWS: tuple[tuple[str, str, str], ...] = (
     ),
     (
         "Notes & Tasks",
-        "Private Notes records and a callable Notes menu are not qualified. "
-        "Core #238-#240 and Suite #54 own this integration.",
-        "Recognizing :notes is not a Notes service; no note was opened or saved.",
+        "Open Core workspace-native Ideas, Tasks and Reflections.",
+        "Run pds doctor to inspect the installed environment.",
     ),
     (
         "Process Returned Papers",
@@ -265,6 +270,7 @@ def _home_screen(
     applications: tuple[HomeApplication, ...],
     inventory_failed: bool,
     classroom_available: bool = False,
+    notes_available: bool = False,
 ) -> None:
     header.print("Teacher Home", output=output)
     if header.notice:
@@ -282,7 +288,8 @@ def _home_screen(
         status = (
             "preview + consent-gated processing" if number == 9
             else "manual, opt-in" if number == 10
-            else "available" if number == 7 and classroom_available
+            else "available" if (number == 7 and classroom_available)
+            or (number == 8 and notes_available)
             else "not yet available"
         )
         output.write(f" {number}. {name} — {status}\n")
@@ -470,6 +477,9 @@ def run_teacher_home(
     refresh_classroom_context: Callable[[ClassroomReturn], tuple[str, ...]] = (
         inspect_classroom_return_context
     ),
+    refresh_notes_context: Callable[[SharedMenuReturn], tuple[str, ...]] = (
+        inspect_notes_return_context
+    ),
 ) -> int:
     """Run an injected foreground shell; zero settings/workspace writes on entry."""
     header = _Header(probe=observe_contract, importer=core_importer)
@@ -482,12 +492,14 @@ def run_teacher_home(
         classroom = observe_classroom_menu(
             probe=observe_contract, importer=core_importer,
         )
+        notes = observe_notes_menu(probe=observe_contract, importer=core_importer)
         _home_screen(
             output=output,
             header=header,
             applications=applications,
             inventory_failed=inventory is None,
             classroom_available=classroom.available,
+            notes_available=notes.available,
         )
         choice = _choice(input_stream, output)
         if choice is None or _navigation(choice, at_home=True) == "quit":
@@ -508,6 +520,8 @@ def run_teacher_home(
                     "Choose 1-6 for an eligible installed application.",
                     "The foreground application controls its own menus and commands.",
                     "Choose 7 for the qualified Core classroom administration menu.",
+                    "Choose 8 for workspace-native Notes & Tasks when available.",
+                    "Personal Tasks are separate from Attention Needed.",
                     "B returns from a Suite view; M redraws home; Q quits Suite.",
                     "Disabled options do not imply empty or evaluated records.",
                     "Use Help & Diagnostics for pds doctor and CLI help.",
@@ -593,15 +607,44 @@ def run_teacher_home(
                 return 1
             continue
         if choice == "8":
-            title, detail, alternative = _WORKFLOWS[1]
-            if _view(
-                output=output,
-                input_stream=input_stream,
-                header=header,
-                title=title,
-                lines=(detail, alternative),
-            ):
-                return 0
+            # Recheck on selection. The earlier Home inventory is not authorization.
+            notes = observe_notes_menu(probe=observe_contract, importer=core_importer)
+            if notes.interface is None:
+                if _view(
+                    output=output, input_stream=input_stream, header=header,
+                    title="Notes & Tasks",
+                    lines=(
+                        notes.reason, "No note was opened or saved.",
+                        _WORKFLOWS[1][2],
+                    ),
+                ):
+                    return 0
+                continue
+            outcome_notes = invoke_notes_menu(
+                notes.interface, input_stream=input_stream, output=output,
+                interactive=is_interactive_terminal(
+                    input_stream=input_stream, output=output,
+                ),
+            )
+            # No cached selections, and no workspace enumeration or school-year
+            # prerequisite. Never obscure Core's last feedback with another clear.
+            try:
+                lines = outcome_notes.lines
+                if outcome_notes.invoked:
+                    lines += refresh_notes_context(outcome_notes)
+                if lines:
+                    output.write("\nNotes & Tasks Result\n" + "\n".join(lines) + "\n")
+                    output.flush()
+                    if not outcome_notes.quit_suite and _wait_on_diagnostic_result(
+                        input_stream, output,
+                    ):
+                        return 0
+                if outcome_notes.quit_suite:
+                    output.write("Leaving Paper Data Suite.\n")
+                    output.flush()
+                    return 0
+            except (OSError, UnicodeError, ValueError, KeyboardInterrupt):
+                return 1
             continue
         if choice == "11":
             if _recent_screen(
