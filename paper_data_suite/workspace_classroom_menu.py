@@ -35,7 +35,9 @@ def invoke_classroom_menu(
     context = interface.context
     try:
         request_type = getattr(context, "SharedTeacherMenuRequest")
-        request = request_type(caller_application="Paper Data Suite", return_token=token)
+        request = request_type(
+            caller_application="Paper Data Suite", return_token=token,
+        )
     except Exception:
         return ClassroomReturn(lines=("Core classroom request could not be created.",))
     try:
@@ -84,6 +86,10 @@ def invoke_classroom_menu(
             return _UNCERTAIN
         if durability == "no_change" and exit_kind in {"back", "main_menu", "quit"}:
             return ClassroomReturn(quit_suite=exit_kind == "quit")
+        allowed_scopes = {"workspace", "school_year", "class", "roster",
+                          "standards", "notes"}
+        if any(scope.value not in allowed_scopes for scope in scopes):
+            return _UNCERTAIN
         labels = ", ".join(sorted(scope.value for scope in scopes))
         lines = [message, "Durability: " + durability.replace("_", " ")]
         if labels:
