@@ -1,8 +1,8 @@
 """Read-only observation of installed Core teacher-interface capabilities.
 
-This is a narrow handoff for Suite #52, not a new menu/Notes adapter.
-Only the two implemented Core #237 primitives are inspected; other tokens
-are reported but never used as permission to call a shared service.
+The original primitive observer remains backwards compatible. Classroom
+menu admission is separately assessed through the same v1 contract and local
+compatibility boundary; Notes menu adoption remains outside this module.
 """
 
 from __future__ import annotations
@@ -11,6 +11,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from importlib import import_module
 from types import ModuleType
+
+from paper_data_suite.evergreen_local_compatibility import (
+    LocalCompatibilityReport,
+    inspect_local_compatibility,
+)
 
 _CONTRACT_MODULE = "pds_core.teacher_experience"
 _HEADER_TOKEN = "terminal.header.v1"
@@ -121,3 +126,68 @@ def observe_core_teacher_contract(
         header_available=_HEADER_TOKEN in advertised,
         notes_recognizer_available=_COMMAND_TOKEN in advertised,
     )
+
+
+_CLASSROOM_TOKENS = frozenset({"classroom.menu.v1", "classroom.roster_edits.v1"})
+
+
+@dataclass(frozen=True, slots=True)
+class ClassroomMenuInterface:
+    """Validated local public interface, not authorization or wheel provenance."""
+
+    context: object
+    invoke: Callable[..., object]
+
+
+@dataclass(frozen=True, slots=True)
+class ClassroomMenuObservation:
+    interface: ClassroomMenuInterface | None
+    reason: str
+
+    @property
+    def available(self) -> bool:
+        return self.interface is not None
+
+
+def observe_classroom_menu(
+    *,
+    probe: Callable[[], CoreTeacherContractObservation] = observe_core_teacher_contract,
+    importer: Callable[[str], object] = import_module,
+    inspect_compatibility: Callable[[], LocalCompatibilityReport] = (
+        inspect_local_compatibility
+    ),
+) -> ClassroomMenuObservation:
+    """Check public interface shape without opening Core records or menus."""
+    try:
+        observed = probe()
+        if not observed.contract_present:
+            return ClassroomMenuObservation(None, "Core teacher contract unavailable.")
+        if not _CLASSROOM_TOKENS.issubset(observed.advertised_capabilities):
+            return ClassroomMenuObservation(
+                None, "Installed Core lacks the required classroom capabilities."
+            )
+        core = inspect_compatibility().for_component("core")
+        if core is None or not core.locally_compatible:
+            return ClassroomMenuObservation(
+                None, "Core is not locally compatible in this environment."
+            )
+        context = importer("pds_core.teacher_context")
+        menus = importer("pds_core.teacher_menus")
+        required_types = (
+            "SharedTeacherMenuRequest", "SharedTeacherMenuResult",
+            "TeacherMenuExit", "TeacherDurability", "TeacherChangeScope",
+        )
+        invoke = getattr(menus, "run_workspace_classroom_menu", None)
+        if not all(
+            isinstance(getattr(context, name, None), type)
+            for name in required_types
+        ) or not callable(invoke):
+            return ClassroomMenuObservation(
+                None, "Installed Core exposes a broken classroom menu interface."
+            )
+        return ClassroomMenuObservation(ClassroomMenuInterface(context, invoke), "")
+    except Exception:
+        # Broken local metadata/contract must not disable unrelated Home options.
+        return ClassroomMenuObservation(
+            None, "Core classroom compatibility or interface inspection failed."
+        )
