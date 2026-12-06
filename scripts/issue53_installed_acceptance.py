@@ -174,7 +174,7 @@ write_standards_library(standards_path, library)
 before = digest()
 text = visit("browse_cancel",
              ["7", "1", "B", "2", "1", "2", "E", "period", "3", "DONE",
-              "B", "B", "B", "B", "B", "3", "1", "B", "2", "B", "B", "B",
+              "B", "B", "B", "B", "3", "1", "B", "2", "B", "B", "B",
               "q"])
 assert "ID: 0011" in text and "PREVIEW ONLY" in text
 assert digest() == before
