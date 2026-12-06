@@ -31,9 +31,15 @@ from paper_data_suite.settings import SuiteSettingsError, load_suite_settings
 from paper_data_suite.teacher_experience_contracts import (
     CoreTeacherContractError,
     CoreTeacherContractObservation,
+    observe_classroom_menu,
     observe_core_teacher_contract,
 )
 from paper_data_suite.teacher_screen_display import clear_teacher_screen
+from paper_data_suite.workspace_classroom_menu import (
+    ClassroomReturn,
+    inspect_classroom_return_context,
+    invoke_classroom_menu,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,8 +58,7 @@ class HomeApplication:
 _WORKFLOWS: tuple[tuple[str, str, str], ...] = (
     (
         "Workspace & Classroom Management",
-        "A callable classroom administration menu is not yet qualified. "
-        "Core #241-#242 and Suite #53 own that integration.",
+        "Open the Core-owned administration menu when locally compatible.",
         "Existing standalone commands: pds workspace and pds setup.",
     ),
     (
@@ -259,6 +264,7 @@ def _home_screen(
     header: _Header,
     applications: tuple[HomeApplication, ...],
     inventory_failed: bool,
+    classroom_available: bool = False,
 ) -> None:
     header.print("Teacher Home", output=output)
     if header.notice:
@@ -276,6 +282,7 @@ def _home_screen(
         status = (
             "preview + consent-gated processing" if number == 9
             else "manual, opt-in" if number == 10
+            else "available" if number == 7 and classroom_available
             else "not yet available"
         )
         output.write(f" {number}. {name} — {status}\n")
@@ -460,6 +467,9 @@ def run_teacher_home(
         observe_core_teacher_contract
     ),
     core_importer: Callable[[str], object] = import_module,
+    refresh_classroom_context: Callable[[ClassroomReturn], tuple[str, ...]] = (
+        inspect_classroom_return_context
+    ),
 ) -> int:
     """Run an injected foreground shell; zero settings/workspace writes on entry."""
     header = _Header(probe=observe_contract, importer=core_importer)
@@ -469,11 +479,15 @@ def run_teacher_home(
         except (ApplicationInventoryError, LocalInspectionError, OSError):
             inventory = None
         applications = build_home_applications(inventory)
+        classroom = observe_classroom_menu(
+            probe=observe_contract, importer=core_importer,
+        )
         _home_screen(
             output=output,
             header=header,
             applications=applications,
             inventory_failed=inventory is None,
+            classroom_available=classroom.available,
         )
         choice = _choice(input_stream, output)
         if choice is None or _navigation(choice, at_home=True) == "quit":
@@ -493,6 +507,7 @@ def run_teacher_home(
                 lines=(
                     "Choose 1-6 for an eligible installed application.",
                     "The foreground application controls its own menus and commands.",
+                    "Choose 7 for the qualified Core classroom administration menu.",
                     "B returns from a Suite view; M redraws home; Q quits Suite.",
                     "Disabled options do not imply empty or evaluated records.",
                     "Use Help & Diagnostics for pds doctor and CLI help.",
@@ -537,8 +552,48 @@ def run_teacher_home(
             ):
                 return 0
             continue
-        if choice.isascii() and choice.isdecimal() and 7 <= int(choice) <= 8:
-            title, detail, alternative = _WORKFLOWS[int(choice) - 7]
+        if choice == "7":
+            # Recheck on selection, not merely the earlier Home observation.
+            classroom = observe_classroom_menu(
+                probe=observe_contract, importer=core_importer,
+            )
+            if classroom.interface is None:
+                if _view(
+                    output=output, input_stream=input_stream, header=header,
+                    title="Workspace & Classroom Management",
+                    lines=(classroom.reason, _WORKFLOWS[0][2],
+                           "Run pds doctor to inspect the installed environment."),
+                ):
+                    return 0
+                continue
+            outcome = invoke_classroom_menu(
+                classroom.interface, input_stream=input_stream, output=output,
+                interactive=is_interactive_terminal(
+                    input_stream=input_stream, output=output,
+                ),
+            )
+            # No retained class or work selection survives a Home visit. The
+            # refresh is read-only even after NO_CHANGE or uncertain outcomes.
+            lines = outcome.lines + refresh_classroom_context(outcome)
+            try:
+                if lines:
+                    header.print("Classroom Management Result", output=output)
+                    output.write("\n".join(lines) + "\n")
+                    if not outcome.quit_suite and _wait_on_diagnostic_result(
+                        input_stream, output,
+                    ):
+                        return 0
+                if outcome.quit_suite:
+                    output.write("Leaving Paper Data Suite.\n")
+                    output.flush()
+                    return 0
+            except (OSError, UnicodeError, ValueError, KeyboardInterrupt):
+                # A lost terminal does not reverse an already committed write.
+                # Do not retry the Core call or resume another operation.
+                return 1
+            continue
+        if choice == "8":
+            title, detail, alternative = _WORKFLOWS[1]
             if _view(
                 output=output,
                 input_stream=input_stream,
