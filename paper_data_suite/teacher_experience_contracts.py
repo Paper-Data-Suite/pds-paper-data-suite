@@ -299,7 +299,9 @@ def observe_notes_menu(
                     and getattr(
                         getattr(candidate, "SharedTeacherCommand"), "NOTES", None
                     ) is not None
-                    and callable(getattr(candidate, "parse_shared_teacher_command", None))
+                    and callable(
+                        getattr(candidate, "parse_shared_teacher_command", None)
+                    )
                 ):
                     commands = candidate
             except Exception:
