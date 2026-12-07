@@ -36,6 +36,7 @@ from paper_data_suite.shared_teacher_menu import SharedMenuReturn
 from paper_data_suite.teacher_experience_contracts import (
     CoreTeacherContractError,
     CoreTeacherContractObservation,
+    NotesMenuObservation,
     observe_classroom_menu,
     observe_core_teacher_contract,
     observe_notes_menu,
@@ -238,7 +239,9 @@ def _load_recent_component_ids() -> tuple[str, ...]:
     return load_suite_settings(allowed_component_ids=allowed).recent_components
 
 
-def _choice(input_stream: TextIO, output: TextIO) -> str | None:
+def _choice(
+    input_stream: TextIO, output: TextIO, *, raw: bool = False,
+) -> str | None:
     output.write("Selection: ")
     output.flush()
     try:
@@ -250,7 +253,7 @@ def _choice(input_stream: TextIO, output: TextIO) -> str | None:
     # Do not echo or log untrusted input; do not treat multiline text as commands.
     if len(entered) > 64:
         return ""
-    return entered.strip().casefold()
+    return entered if raw else entered.strip().casefold()
 
 
 def _navigation(value: str, *, at_home: bool) -> str | None:
@@ -261,6 +264,118 @@ def _navigation(value: str, *, at_home: bool) -> str | None:
     if value == "b" and at_home:
         return "already-home"
     return None
+
+
+
+class _NotesAccess:
+    """Explicit safe-menu dispatch; no global prompt interception."""
+
+    def __init__(
+        self,
+        *,
+        input_stream: TextIO,
+        output: TextIO,
+        observe: Callable[[], NotesMenuObservation],
+        refresh: Callable[[SharedMenuReturn], tuple[str, ...]],
+    ) -> None:
+        self.input_stream = input_stream
+        self.output = output
+        self.observe = observe
+        self.refresh = refresh
+        self.notice = ""
+        self.terminal_failed = False
+
+    def interactive(self) -> bool:
+        return is_interactive_terminal(
+            input_stream=self.input_stream, output=self.output,
+        )
+
+    def show_prompt_hint(self, observed: NotesMenuObservation) -> None:
+        if self.interactive() and observed.shortcut_available:
+            self.output.write(":notes — Open Notes & Tasks\n")
+        if self.notice:
+            self.output.write(self.notice + "\n")
+            self.notice = ""
+
+    def shortcut(
+        self, raw: str,
+    ) -> str | None:
+        """Only called at the four audited Suite-owned choice prompts."""
+        if not self.interactive() or raw.strip().casefold() != ":notes":
+            return None
+        # Exact unavailable requests receive an explanation, not a menu call.
+        # Recognition is delegated to the current, admitted Core parser.
+        current = self.observe()
+        if not current.shortcut_available or current.interface is None:
+            self.notice = (
+                "Notes shortcut unavailable. "
+                + (current.reason or "Installed Core lacks a usable command parser.")
+                + " Run pds doctor to inspect the installed environment."
+            )
+            return "back"
+        commands = current.interface.commands
+        try:
+            kind = getattr(getattr(commands, "PromptKind"), "MENU_CHOICE")
+            expected = getattr(getattr(commands, "SharedTeacherCommand"), "NOTES")
+            recognized = getattr(commands, "parse_shared_teacher_command")(
+                raw, prompt_kind=kind, interactive=self.interactive(), allow_notes=True,
+            )
+            if recognized is not expected:
+                raise ValueError("Core did not recognize the exact command")
+        except Exception:
+            self.notice = (
+                "Notes shortcut unavailable. Core command recognition failed. "
+                "Run pds doctor to inspect the installed environment."
+            )
+            return "back"
+        return self.visit(current)
+
+    def visit(self, observed: NotesMenuObservation) -> str:
+        """Honor independent receipt navigation and durability."""
+        if observed.interface is None:
+            self.notice = observed.reason
+            return "back"
+        outcome = invoke_notes_menu(
+            observed.interface, input_stream=self.input_stream, output=self.output,
+            interactive=self.interactive(),
+        )
+        destination = (
+            "quit" if outcome.quit_suite
+            else "home" if outcome.exit_kind == "main_menu"
+            else "back"
+        )
+        try:
+            lines = outcome.lines
+            if outcome.invoked:
+                lines += self.refresh(outcome)
+            if lines:
+                # Core's last screen remains visible until acknowledged.
+                self.output.write(
+                    "\nNotes & Tasks Result\n" + "\n".join(lines) + "\n"
+                )
+                self.output.flush()
+                if destination != "quit":
+                    while True:
+                        self.output.write(
+                            "\nEnter / B: Continue   M: Teacher Home   Q: Quit Suite\n"
+                        )
+                        choice = _choice(self.input_stream, self.output)
+                        if choice is None or choice == "q":
+                            destination = "quit"
+                            break
+                        if choice == "m":
+                            destination = "home"
+                            break
+                        if choice in {"", "b"}:
+                            break
+                        self.output.write("Choose Enter, B, M, or Q.\n")
+            if destination == "quit":
+                self.output.write("Leaving Paper Data Suite.\n")
+                self.output.flush()
+            return destination
+        except (OSError, UnicodeError, ValueError, KeyboardInterrupt):
+            self.terminal_failed = True
+            return "quit"
 
 
 def _home_screen(
@@ -305,14 +420,26 @@ def _view(
     header: _Header,
     title: str,
     lines: tuple[str, ...],
+    notes_access: _NotesAccess | None = None,
 ) -> bool:
     """Show a Suite-owned informational screen. True means quit entire shell."""
     while True:
         header.print(title, output=output)
         output.write("\n" + "\n".join(lines) + "\n")
         output.write("\nB. Back   M. Main Menu   Q. Quit\n")
-        entered = _choice(input_stream, output)
-        if entered is None or _navigation(entered, at_home=False) == "quit":
+        if notes_access is not None:
+            notes_access.show_prompt_hint(notes_access.observe())
+        raw = _choice(input_stream, output, raw=notes_access is not None)
+        if raw is None:
+            return True
+        if notes_access is not None:
+            destination = notes_access.shortcut(raw)
+            if destination is not None:
+                if destination == "back":
+                    continue
+                return destination == "quit"
+        entered = raw.strip().casefold()
+        if _navigation(entered, at_home=False) == "quit":
             return True
         if _navigation(entered, at_home=False) == "home":
             return False
@@ -372,17 +499,22 @@ def _recent_screen(
     recent: Callable[[], tuple[str, ...]],
     applications: tuple[HomeApplication, ...],
     launch: Callable[[str], int],
+    notes_access: _NotesAccess,
+    refresh_applications: Callable[[], tuple[HomeApplication, ...]],
 ) -> bool:
-    by_id = {app.component_id: app for app in applications}
-    try:
-        ids = tuple(value for value in recent() if value in by_id)[:5]
-        notice = None
-    except (SuiteSettingsError, OSError):
-        ids = ()
-        notice = (
-            "Recent application settings could not be read; "
-            "no settings were changed."
-        )
+    def read_recent(
+        current: tuple[HomeApplication, ...],
+    ) -> tuple[dict[str, HomeApplication], tuple[str, ...], str | None]:
+        by_id = {app.component_id: app for app in current}
+        try:
+            return by_id, tuple(value for value in recent() if value in by_id)[:5], None
+        except (SuiteSettingsError, OSError):
+            return by_id, (), (
+                "Recent application settings could not be read; "
+                "no settings were changed."
+            )
+
+    by_id, ids, notice = read_recent(applications)
     while True:
         header.print("Recent Applications", output=output)
         output.write(
@@ -396,8 +528,18 @@ def _recent_screen(
             app = by_id[component_id]
             output.write(f" {number}. {app.display_name} — {app.status}\n")
         output.write("\nB. Back   M. Main Menu   Q. Quit\n")
-        choice = _choice(input_stream, output)
-        if choice is None or _navigation(choice, at_home=False) == "quit":
+        notes_access.show_prompt_hint(notes_access.observe())
+        raw = _choice(input_stream, output, raw=True)
+        if raw is None:
+            return True
+        destination = notes_access.shortcut(raw)
+        if destination is not None:
+            if destination == "back":
+                by_id, ids, notice = read_recent(refresh_applications())
+                continue
+            return destination == "quit"
+        choice = raw.strip().casefold()
+        if _navigation(choice, at_home=False) == "quit":
             return True
         if _navigation(choice, at_home=False) == "home":
             return False
@@ -431,6 +573,7 @@ def _diagnostic_screen(
     header: _Header,
     doctor: Callable[[], int],
     show_help: Callable[[], None],
+    notes_access: _NotesAccess,
 ) -> bool:
     while True:
         header.print("Help & Diagnostics", output=output)
@@ -438,8 +581,17 @@ def _diagnostic_screen(
             "\n1. Run pds doctor (explicit read-only diagnosis)\n"
             "2. Show pds --help\n\nB. Back   M. Main Menu   Q. Quit\n"
         )
-        choice = _choice(input_stream, output)
-        if choice is None or _navigation(choice, at_home=False) == "quit":
+        notes_access.show_prompt_hint(notes_access.observe())
+        raw = _choice(input_stream, output, raw=True)
+        if raw is None:
+            return True
+        destination = notes_access.shortcut(raw)
+        if destination is not None:
+            if destination == "back":
+                continue
+            return destination == "quit"
+        choice = raw.strip().casefold()
+        if _navigation(choice, at_home=False) == "quit":
             return True
         if _navigation(choice, at_home=False) == "home":
             return False
@@ -483,16 +635,27 @@ def run_teacher_home(
 ) -> int:
     """Run an injected foreground shell; zero settings/workspace writes on entry."""
     header = _Header(probe=observe_contract, importer=core_importer)
-    while True:
+
+    def observe_inventory() -> ApplicationInventory | None:
         try:
-            inventory = collect_inventory()
+            return collect_inventory()
         except (ApplicationInventoryError, LocalInspectionError, OSError):
-            inventory = None
+            return None
+
+    def observe_notes() -> NotesMenuObservation:
+        return observe_notes_menu(probe=observe_contract, importer=core_importer)
+
+    notes_access = _NotesAccess(
+        input_stream=input_stream, output=output, observe=observe_notes,
+        refresh=refresh_notes_context,
+    )
+    while True:
+        inventory = observe_inventory()
         applications = build_home_applications(inventory)
         classroom = observe_classroom_menu(
             probe=observe_contract, importer=core_importer,
         )
-        notes = observe_notes_menu(probe=observe_contract, importer=core_importer)
+        notes = observe_notes()
         _home_screen(
             output=output,
             header=header,
@@ -501,8 +664,18 @@ def run_teacher_home(
             classroom_available=classroom.available,
             notes_available=notes.available,
         )
-        choice = _choice(input_stream, output)
-        if choice is None or _navigation(choice, at_home=True) == "quit":
+        notes_access.show_prompt_hint(notes)
+        raw = _choice(input_stream, output, raw=True)
+        if raw is None:
+            output.write("Leaving Paper Data Suite.\n")
+            return 0
+        destination = notes_access.shortcut(raw)
+        if destination is not None:
+            if destination == "quit":
+                return 1 if notes_access.terminal_failed else 0
+            continue
+        choice = raw.strip().casefold()
+        if _navigation(choice, at_home=True) == "quit":
             output.write("Leaving Paper Data Suite.\n")
             return 0
         if _navigation(choice, at_home=True) == "already-home":
@@ -516,19 +689,23 @@ def run_teacher_home(
                 input_stream=input_stream,
                 header=header,
                 title="Teacher Home Help",
+                notes_access=notes_access,
                 lines=(
                     "Choose 1-6 for an eligible installed application.",
                     "The foreground application controls its own menus and commands.",
                     "Choose 7 for the qualified Core classroom administration menu.",
                     "Choose 8 for workspace-native Notes & Tasks when available.",
                     "Personal Tasks are separate from Attention Needed.",
+                    "When advertised, :notes opens Notes from this menu, Home, "
+                    "Recent Applications or Help & Diagnostics.",
+                    "Shortcuts do not apply to data entry or result pauses.",
                     "B returns from a Suite view; M redraws home; Q quits Suite.",
                     "Disabled options do not imply empty or evaluated records.",
                     "Use Help & Diagnostics for pds doctor and CLI help.",
                 ),
             )
             if quit_home:
-                return 0
+                return 1 if notes_access.terminal_failed else 0
             continue
         if (
             choice.isascii()
@@ -620,31 +797,8 @@ def run_teacher_home(
                 ):
                     return 0
                 continue
-            outcome_notes = invoke_notes_menu(
-                notes.interface, input_stream=input_stream, output=output,
-                interactive=is_interactive_terminal(
-                    input_stream=input_stream, output=output,
-                ),
-            )
-            # No cached selections, and no workspace enumeration or school-year
-            # prerequisite. Never obscure Core's last feedback with another clear.
-            try:
-                lines = outcome_notes.lines
-                if outcome_notes.invoked:
-                    lines += refresh_notes_context(outcome_notes)
-                if lines:
-                    output.write("\nNotes & Tasks Result\n" + "\n".join(lines) + "\n")
-                    output.flush()
-                    if not outcome_notes.quit_suite and _wait_on_diagnostic_result(
-                        input_stream, output,
-                    ):
-                        return 0
-                if outcome_notes.quit_suite:
-                    output.write("Leaving Paper Data Suite.\n")
-                    output.flush()
-                    return 0
-            except (OSError, UnicodeError, ValueError, KeyboardInterrupt):
-                return 1
+            if notes_access.visit(notes) == "quit":
+                return 1 if notes_access.terminal_failed else 0
             continue
         if choice == "11":
             if _recent_screen(
@@ -654,8 +808,12 @@ def run_teacher_home(
                 recent=recent,
                 applications=applications,
                 launch=launch,
+                notes_access=notes_access,
+                refresh_applications=lambda: build_home_applications(
+                    observe_inventory()
+                ),
             ):
-                return 0
+                return 1 if notes_access.terminal_failed else 0
             continue
         if choice == "12":
             if _diagnostic_screen(
@@ -664,7 +822,8 @@ def run_teacher_home(
                 header=header,
                 doctor=doctor,
                 show_help=show_help,
+                notes_access=notes_access,
             ):
-                return 0
+                return 1 if notes_access.terminal_failed else 0
             continue
         output.write("Choose a listed number, H, B, M, or Q.\n")

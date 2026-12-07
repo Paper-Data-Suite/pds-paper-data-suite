@@ -121,7 +121,7 @@ def test_precontract_fallback_keeps_disabled_notes_and_no_ansi() -> None:
         ":notes\n8\nb\nq\n", _inventoried(ApplicationLaunchStatus.AVAILABLE)
     )
     assert launched == []
-    assert "Choose a listed number" in output
+    assert "Notes shortcut unavailable" in output
     assert "No note was opened or saved" in output
     assert "\x1b" not in output
 

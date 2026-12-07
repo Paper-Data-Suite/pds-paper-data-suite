@@ -317,10 +317,10 @@ def test_inventory_error_does_not_disable_help_or_block_for_input() -> None:
     assert "private installed path" not in text
 
 
-def test_colon_notes_is_not_intercepted_without_a_handler() -> None:
+def test_colon_notes_explains_unavailability_without_a_handler() -> None:
     code, text = _run(":notes\nq\n")
     assert code == 0
-    assert "Choose a listed number" in text
+    assert "Notes shortcut unavailable" in text
     assert "Notes & Tasks — not yet available" in text
 
 
