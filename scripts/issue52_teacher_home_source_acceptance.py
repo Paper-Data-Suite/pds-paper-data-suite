@@ -158,8 +158,12 @@ def source_journey() -> dict[str, object]:
     _require("usage: pds" in rendered, "CLI help not available")
     _require("Leaving Paper Data Suite." in rendered, "clean Q missing")
     _require("\x1b" not in rendered, "pre-contract fallback emitted ANSI")
-    _require(":notes is not a Notes service" in rendered,
-             "unsupported Notes command description missing")
+    _require("Notes & Tasks — not yet available" in rendered,
+             "pre-contract Notes availability was misrepresented")
+    _require("Core teacher contract unavailable." in rendered,
+             "pre-contract capability refusal missing")
+    _require("No note was opened or saved." in rendered,
+             "pre-invocation Notes refusal missing")
     return {
         "name": "source_synthetic_teacher_home",
         "status": "passed",
