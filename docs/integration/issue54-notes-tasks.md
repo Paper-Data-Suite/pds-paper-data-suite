@@ -46,3 +46,7 @@ Batch C must assess the current composition. Existing OneDrive synchronization
 is eventual and provider-managed; no distributed locking or automatic merge.
 The owner waived a dedicated physical Notes sync trial in Core #244.
 Do not claim it was performed. No new backup or sync mechanism is introduced.
+
+## Batch C installed acceptance
+
+Run `python -m scripts.issue54_installed_acceptance --architecture win-amd64 --output <new-directory>` or `win-arm64` with the corresponding native interpreter. The runner builds from the clean Git snapshot, pins seven released component wheels, uses a disposable profile and fictional workspaces, and emits only case statuses, artifact digest and version/architecture metadata in the receipt. Its synthetic failure log is not a production diagnostic bundle. The installed candidate uses the existing admitted Core 0.6.7 composition; genuine backup/verify/restore must preserve canonical and conflict bytes and refuse the unresolved restored conflict through Core. The prior [Core #244 closeout](https://github.com/Paper-Data-Suite/pds-core/issues/244#issuecomment-7245473616) used genuine Suite v0.1.0/Core v0.6.3, not this candidate. No physical console or Notes-specific OneDrive transport acceptance is claimed. Batch B passed 223 focused tests; Batch C execution is pending.
