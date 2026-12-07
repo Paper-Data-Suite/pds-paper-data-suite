@@ -1,4 +1,4 @@
-"""Suite #54: nonmutating local Notes admission boundary."""
+"""Suite #54: admission, receipt, context and prompt-scoped Notes journeys."""
 
 from __future__ import annotations
 
@@ -451,3 +451,231 @@ def test_committed_quit_is_not_discarded(monkeypatch: pytest.MonkeyPatch) -> Non
     assert code == 0
     assert "Durability: committed" in text
     assert "Leaving Paper Data Suite." in text
+
+
+_SAFE_PROMPTS = [
+    ("", "Teacher Home"),
+    ("h\n", "Teacher Home Help"),
+    ("11\n", "Recent Applications"),
+    ("12\n", "Help & Diagnostics"),
+]
+
+
+def _shortcut_observation(
+    invoke: Callable[..., object],
+    parsed: list[str],
+) -> NotesMenuObservation:
+    def parse(
+        value: str, *, prompt_kind: Prompt, interactive: bool, allow_notes: bool,
+    ) -> Command | None:
+        assert prompt_kind is Prompt.MENU_CHOICE
+        assert interactive is True
+        assert allow_notes is True
+        parsed.append(value)
+        return Command.NOTES if value.strip().casefold() == ":notes" else None
+
+    return NotesMenuObservation(
+        NotesMenuInterface(
+            _interface_context(), invoke,
+            SimpleNamespace(
+                PromptKind=Prompt, SharedTeacherCommand=Command,
+                parse_shared_teacher_command=parse,
+            ),
+        ),
+        "",
+    )
+
+
+def _drive_shortcuts(
+    choices: str,
+    *,
+    recent: Callable[[], tuple[str, ...]] = lambda: (),
+    collect: Callable[[], ApplicationInventory] = lambda: ApplicationInventory(()),
+    doctor: Callable[[], int] = lambda: pytest.fail("unexpected doctor"),
+    terminal: bool = True,
+) -> tuple[int, str]:
+    from paper_data_suite.teacher_home import run_teacher_home
+
+    output = Terminal() if terminal else StringIO()
+    source = Terminal(choices) if terminal else StringIO(choices)
+    code = run_teacher_home(
+        input_stream=source, output=output,
+        collect_inventory=collect, recent=recent,
+        launch=lambda component: pytest.fail("unexpected launch"),
+        doctor=doctor, show_help=lambda: pytest.fail("unexpected help"),
+        observe_contract=lambda: CoreTeacherContractObservation(
+            False, frozenset(), False, False,
+        ),
+        refresh_notes_context=lambda outcome: (),
+    )
+    return code, output.getvalue()
+
+
+@pytest.mark.parametrize(("prefix", "title"), _SAFE_PROMPTS)
+@pytest.mark.parametrize("exit_kind", [Exit.BACK, Exit.MAIN_MENU, Exit.QUIT])
+def test_safe_shortcut_navigation(
+    monkeypatch: pytest.MonkeyPatch, prefix: str, title: str, exit_kind: Exit,
+) -> None:
+    from paper_data_suite import teacher_home
+
+    parsed: list[str] = []
+    calls: list[str] = []
+
+    def invoke(request: Request, **kwargs: object) -> Result:
+        calls.append(request.return_token)
+        return Result(request.return_token, exit_kind, Durability.NO_CHANGE)
+
+    monkeypatch.setattr(
+        teacher_home, "observe_notes_menu",
+        lambda **kwargs: _shortcut_observation(invoke, parsed),
+    )
+    code, output = _drive_shortcuts(prefix + "  :NoTeS  \nq\n")
+    assert code == 0
+    assert parsed == ["  :NoTeS  \n"]
+    assert len(calls) == 1
+    assert calls[0] not in output
+    assert ":notes — Open Notes & Tasks" in output
+    screens = output.count("Paper Data Suite\n" + title + "\n")
+    if exit_kind is Exit.BACK:
+        assert screens == 2
+    elif prefix:
+        assert screens == 1
+        assert output.count("Paper Data Suite\nTeacher Home\n") == (
+            2 if exit_kind is Exit.MAIN_MENU else 1
+        )
+
+
+@pytest.mark.parametrize(("prefix", "title"), _SAFE_PROMPTS)
+def test_unavailable_shortcut_stays_at_caller(
+    monkeypatch: pytest.MonkeyPatch, prefix: str, title: str,
+) -> None:
+    from paper_data_suite import teacher_home
+
+    monkeypatch.setattr(
+        teacher_home, "observe_notes_menu",
+        lambda **kwargs: NotesMenuObservation(None, "Synthetic capability refusal."),
+    )
+    code, output = _drive_shortcuts(prefix + ":notes\nq\n")
+    assert code == 0
+    assert "Notes shortcut unavailable. Synthetic capability refusal." in output
+    assert ":notes — Open Notes & Tasks" not in output
+    assert output.count("Paper Data Suite\n" + title + "\n") == 2
+
+
+def test_recent_back_reconstructs_history_and_inventory(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from paper_data_suite import teacher_home
+
+    parsed: list[str] = []
+    inventory_reads: list[bool] = []
+    history_reads: list[bool] = []
+
+    def collect() -> ApplicationInventory:
+        inventory_reads.append(True)
+        return ApplicationInventory(())
+
+    def recent() -> tuple[str, ...]:
+        history_reads.append(True)
+        return ("scoreform",) if len(history_reads) == 1 else ("quillan",)
+
+    def invoke(request: Request, **kwargs: object) -> Result:
+        return Result(request.return_token, Exit.BACK, Durability.NO_CHANGE)
+
+    monkeypatch.setattr(
+        teacher_home, "observe_notes_menu",
+        lambda **kwargs: _shortcut_observation(invoke, parsed),
+    )
+    code, output = _drive_shortcuts("11\n:notes\nq\n", recent=recent, collect=collect)
+    assert code == 0
+    assert len(inventory_reads) == len(history_reads) == 2
+    sections = output.split("Paper Data Suite\nRecent Applications\n")
+    assert len(sections) == 3
+    assert "1. ScoreForm" in sections[1]
+    assert "1. Quillan" in sections[2]
+    assert "1. ScoreForm" not in sections[2]
+
+
+def test_result_pause_is_not_a_notes_prompt(monkeypatch: pytest.MonkeyPatch) -> None:
+    from paper_data_suite import teacher_home
+
+    parsed: list[str] = []
+    calls: list[str] = []
+
+    def doctor() -> int:
+        calls.append("doctor")
+        return 0
+
+    monkeypatch.setattr(
+        teacher_home, "observe_notes_menu",
+        lambda **kwargs: _shortcut_observation(_never, parsed),
+    )
+    code, output = _drive_shortcuts("12\n1\n:notes\n\nq\n", doctor=doctor)
+    assert code == 0
+    assert calls == ["doctor"]
+    assert parsed == []
+    assert "Choose Enter, B, M, or Q." in output
+
+
+def test_notes_result_pause_preserves_receipt_destination(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from paper_data_suite import teacher_home
+
+    parsed: list[str] = []
+
+    def invoke(request: Request, **kwargs: object) -> Result:
+        return Result(request.return_token, Exit.MAIN_MENU, Durability.COMMITTED)
+
+    monkeypatch.setattr(
+        teacher_home, "observe_notes_menu",
+        lambda **kwargs: _shortcut_observation(invoke, parsed),
+    )
+    code, output = _drive_shortcuts("h\n:notes\n:notes\nb\nq\n")
+    assert code == 0
+    assert len(parsed) == 1
+    assert "Durability: committed" in output
+    assert "Choose Enter, B, M, or Q." in output
+    assert output.count("Paper Data Suite\nTeacher Home Help\n") == 1
+    assert output.count("Paper Data Suite\nTeacher Home\n") == 2
+
+
+@pytest.mark.parametrize("terminal", [True, False])
+def test_similar_strings_and_redirected_input_do_not_dispatch(
+    monkeypatch: pytest.MonkeyPatch, terminal: bool,
+) -> None:
+    from paper_data_suite import teacher_home
+
+    parsed: list[str] = []
+    monkeypatch.setattr(
+        teacher_home, "observe_notes_menu",
+        lambda **kwargs: _shortcut_observation(_never, parsed),
+    )
+    choices = ":note\n:notes extra\ntext :notes\n"
+    if not terminal:
+        choices += ":notes\n"
+    code, output = _drive_shortcuts(choices + "q\n", terminal=terminal)
+    assert code == 0
+    assert parsed == []
+    if not terminal:
+        assert ":notes — Open Notes & Tasks" not in output
+
+
+def test_action_time_shortcut_loss_does_not_invoke(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from paper_data_suite import teacher_home
+
+    parsed: list[str] = []
+    observations = iter((
+        _shortcut_observation(_never, parsed),
+        NotesMenuObservation(None, "Capability changed."),
+        NotesMenuObservation(None, "Capability changed."),
+    ))
+    monkeypatch.setattr(
+        teacher_home, "observe_notes_menu", lambda **kwargs: next(observations),
+    )
+    code, output = _drive_shortcuts(":notes\nq\n")
+    assert code == 0
+    assert parsed == []
+    assert "Notes shortcut unavailable. Capability changed." in output

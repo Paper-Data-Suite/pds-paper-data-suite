@@ -266,7 +266,6 @@ def _navigation(value: str, *, at_home: bool) -> str | None:
     return None
 
 
-
 class _NotesAccess:
     """Explicit safe-menu dispatch; no global prompt interception."""
 
@@ -297,9 +296,7 @@ class _NotesAccess:
             self.output.write(self.notice + "\n")
             self.notice = ""
 
-    def shortcut(
-        self, raw: str,
-    ) -> str | None:
+    def shortcut(self, raw: str) -> str | None:
         """Only called at the four audited Suite-owned choice prompts."""
         if not self.interactive() or raw.strip().casefold() != ":notes":
             return None
