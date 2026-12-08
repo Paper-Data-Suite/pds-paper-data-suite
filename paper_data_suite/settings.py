@@ -12,10 +12,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Final, cast
 
-from paper_data_suite.compatibility import (
-    CompatibilityManifestError,
-    load_release_compatibility_manifest,
-)
+from paper_data_suite.evergreen_local_registry import APPROVED_LAUNCHABLE_IDS
 
 _SETTINGS_RECORD_TYPE: Final = "paper_data_suite_settings"
 _SETTINGS_SCHEMA_VERSION: Final = "1"
@@ -112,25 +109,11 @@ def _duplicate_rejecting_object(
     return result
 
 
-def _qualified_launchable_component_ids() -> frozenset[str]:
-    try:
-        manifest = load_release_compatibility_manifest()
-    except (CompatibilityManifestError, OSError) as error:
-        raise SuiteSettingsSchemaError(
-            "suite compatibility data is unavailable for component validation"
-        ) from error
-    return frozenset(
-        component.component_id
-        for component in manifest.components
-        if "launchable_application" in component.capabilities
-    )
-
-
 def _allowed_ids(
     allowed_component_ids: Collection[str] | None,
 ) -> frozenset[str]:
     if allowed_component_ids is None:
-        return _qualified_launchable_component_ids()
+        return APPROVED_LAUNCHABLE_IDS
     return frozenset(allowed_component_ids)
 
 
@@ -426,7 +409,7 @@ def record_recent_component(
     *,
     allowed_component_ids: Collection[str] | None = None,
 ) -> SuiteSettings:
-    """Move one qualified top-level application ID to the front of the MRU list."""
+    """Move an admitted top-level application ID to the front of the MRU list."""
     allowed = _allowed_ids(allowed_component_ids)
     if component_id not in allowed:
         raise SuiteSettingsSchemaError(

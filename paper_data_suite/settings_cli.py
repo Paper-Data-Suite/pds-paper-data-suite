@@ -5,17 +5,16 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable
 
-from paper_data_suite.application_launching import resolve_application_launchers
 from paper_data_suite.applications import (
     ApplicationInventory,
     ApplicationInventoryError,
     ApplicationLaunchStatus,
-    collect_application_inventory,
 )
-from paper_data_suite.compatibility import (
-    CompatibilityManifestError,
-    load_release_compatibility_manifest,
+from paper_data_suite.compatibility import CompatibilityManifestError
+from paper_data_suite.evergreen_local_application_inventory import (
+    collect_local_launch_inventory,
 )
+from paper_data_suite.evergreen_local_compatibility import LocalInspectionError
 from paper_data_suite.settings import (
     SuiteSettings,
     SuiteSettingsError,
@@ -36,9 +35,7 @@ _STATUS_LABELS = {
 
 def current_application_inventory() -> ApplicationInventory:
     """Revalidate launchable component status against the current suite inventory."""
-    manifest = load_release_compatibility_manifest()
-    inventory = collect_application_inventory(manifest)
-    return resolve_application_launchers(inventory)
+    return collect_local_launch_inventory()
 
 
 def render_suite_settings(
@@ -97,7 +94,12 @@ def run_settings_show(
 
     try:
         inventory = inventory_provider()
-    except (ApplicationInventoryError, CompatibilityManifestError, OSError) as error:
+    except (
+        ApplicationInventoryError,
+        CompatibilityManifestError,
+        LocalInspectionError,
+        OSError,
+    ) as error:
         message = str(error)[:300] or error.__class__.__name__
         print(
             "Paper Data Suite settings loaded, but current application status "

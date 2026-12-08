@@ -87,3 +87,9 @@ APPROVED_COMPONENTS: Final[tuple[ApprovedComponent, ...]] = (
 APPROVED_IDS: Final[frozenset[str]] = frozenset(
     component.component_id for component in APPROVED_COMPONENTS
 )
+
+# Identity admission only: this does not qualify an installed executable.
+APPROVED_LAUNCHABLE_IDS: Final[frozenset[str]] = frozenset(
+    component.component_id for component in APPROVED_COMPONENTS
+    if component.launchable
+)
