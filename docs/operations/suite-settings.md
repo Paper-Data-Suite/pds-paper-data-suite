@@ -324,3 +324,7 @@ first-run show do not create settings, records recent components through real
 installed `pds launch` boundaries, verifies deterministic MRU ordering, and proves
 `clear-recent` and `reset` leave Core workspace selection and canonical workspace
 bytes unchanged.
+
+### Issue #63 installed regression
+
+Run `python -m scripts.issue63_installed_acceptance --architecture win-amd64 --output <new-directory>` or `win-arm64` with the corresponding native interpreter. This scenario builds a noneditable Suite wheel from clean Git source, uses the #65 official hash-pinned owner composition with the independently verified Meridian v0.4.3 wheel named in #63, and exercises actual installed `pds launch`, settings management, Teacher Home Recent Applications and a genuine reopened application. All workspace and profile state is disposable. The installed scenario tests the original defect, not a change to the release or migration composition. A/B source qualification: 184 passed, 5 existing platform skips, zero failures; installed execution pending.
