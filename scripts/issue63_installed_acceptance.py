@@ -1,4 +1,4 @@
-"""Issue #63: installed recent-application eligibility acceptance on Windows x64/ARM64."""
+"""Issue #63: installed recency acceptance on Windows x64/ARM64."""
 
 from __future__ import annotations
 
