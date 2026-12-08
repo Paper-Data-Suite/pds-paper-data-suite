@@ -231,12 +231,7 @@ def build_home_applications(
 
 
 def _load_recent_component_ids() -> tuple[str, ...]:
-    allowed = frozenset(
-        component.component_id
-        for component in APPROVED_COMPONENTS
-        if component.launchable
-    )
-    return load_suite_settings(allowed_component_ids=allowed).recent_components
+    return load_suite_settings().recent_components
 
 
 def _choice(

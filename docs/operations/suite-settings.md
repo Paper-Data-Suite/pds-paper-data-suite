@@ -98,7 +98,7 @@ credential, telemetry, or arbitrary plugin fields.
 | --- | --- | --- | --- | --- | --- | --- |
 | `record_type` | Suite | Identify this document family | Exact value `paper_data_suite_settings` | Non-sensitive metadata | `paper_data_suite_settings` | Any other value is rejected |
 | `schema_version` | Suite | Select the settings contract | Exact value `1` | Non-sensitive metadata | `1` | Unknown/newer versions fail closed and are not rewritten automatically |
-| `recent_components` | Suite | Bounded MRU of top-level suite applications explicitly launched by the teacher | Zero to five exact `component_id` values from the active suite compatibility declaration that are `launchable_application` components | Non-sensitive navigation metadata | Empty list | Stored identity remains only a hint; `settings show` re-resolves current installed/compatibility status before presenting it |
+| `recent_components` | Suite | Bounded MRU of top-level suite applications explicitly launched by the teacher | Zero to five exact IDs from the approved local launchable application registry | Non-sensitive navigation metadata | Empty list | Stored identity remains only a hint; `settings show` re-resolves current installed/compatibility status before presenting it |
 
 The list is most-recent-first, contains no duplicates, and has a maximum length
 of five. Re-launching an existing component moves it to the front. No timestamp
@@ -118,16 +118,21 @@ URLs, executable paths, or shell fragments.
 
 A stored recent component is never launch authority. When recent context is
 presented, the shell resolves it against the current suite application inventory.
-The current compatibility manifest and installed component state still decide
-whether an application is available, not installed, incompatible, or otherwise
-unavailable. Recent context cannot bypass those checks or execute an arbitrary
-command.
+Current local dependency, console ownership and launcher checks decide whether
+an application is available, not installed, incompatible, or otherwise
+unavailable. Settings show uses the same version-tolerant inventory as Teacher
+Home and ordinary launch. Recent context cannot bypass those checks or execute
+an arbitrary command.
 
-Schema validation is against component identities qualified as launchable by the
-active suite release declaration, not against whether the component happens to be
-installed at that moment. This permits a legitimately recorded component to
-remain readable after it is uninstalled. A component identity no longer admitted
-by a future suite settings contract is rejected rather than silently trusted.
+Schema validation uses the fixed approved launchable IDs in
+`evergreen_local_registry` (ScoreForm, Quillan, Concord, Meridian, Vitrine and
+Portia). Core is not launchable. This is identity admission only, independent
+of installation status, so a legitimately recorded component remains readable
+after uninstall. A component identity no longer admitted by a future registry
+is rejected rather than silently trusted. Neither identity admission nor local
+launch eligibility certifies official-wheel provenance or exact integration
+qualification; the historical and active release compatibility declarations
+retain their separate meanings. No manifest is changed by issue #63.
 
 ## Launch update boundary
 
@@ -137,7 +142,7 @@ component updates.
 The ordering is:
 
 ```text
-resolve exact manifest component
+resolve approved registry component
 -> verify it is suite-launchable
 -> build and resolve current application inventory
 -> verify current launch availability
