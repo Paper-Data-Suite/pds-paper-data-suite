@@ -54,7 +54,7 @@ shows the available backup subcommands.
 
 The suite first loads its bundled release-compatibility manifest and requires the
 exact Core version qualified by that suite release. For the current development
-manifest, that is `pds-core==0.6.3`; the broader suite package dependency
+manifest, that is `pds-core==0.6.7`; the broader suite package dependency
 `pds-core>=0.6.3,<0.7` does not independently qualify other Core versions.
 
 The suite then uses public `pds_core.workspace.inspect_workspace_root` behavior to
@@ -104,7 +104,8 @@ space, collision, filesystem-entry, source-drift, hashing, or verification check
 ## Sensitive-data warning
 
 A whole-workspace backup contains the same potentially sensitive classroom data as
-the source workspace.
+the source workspace, including private Ideas, Tasks, Reflections and Notes
+conflict copies under `.pds/notes/v1/` when present.
 
 PDS does **not** encrypt the backup. SHA-256 hashes provide integrity evidence;
 they do not provide confidentiality and are not digital signatures.
