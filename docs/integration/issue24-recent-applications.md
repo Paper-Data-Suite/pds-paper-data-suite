@@ -75,3 +75,22 @@ routing, explicit doctor/help gates, no Notes writes, zero actual producer
 launches, privacy and historical source-only evidence classification remain
 unchanged. The test additionally checks the emitted recent-read count.
 No production implementation change. Corrected candidate retest pending.
+
+### Batch C installed qualification
+
+A/B-R1 passed at `e7899dd8611d059b8f3f2513594519d496cd127d`: 195 focused passes, five existing
+platform skips, zero failures, Ruff and mypy (two files), clean checkout.
+
+Run `python -m scripts.issue24_installed_acceptance --architecture win-amd64
+--output <new-directory>` (or native `win-arm64`). The runner reuses #63's
+disposable exact-source build, verified official owner wheels, native interpreter
+checks and receipt validation. Its ten inherited cases run in the same venv
+as six new navigation cases: distinct empty/unreadable state, actual launcher
+repair and refresh/reopen, stale launcher refusal preserving other rows, changed
+history with deliberate new selection, genuine CLI refusal after Home's recheck
+with acknowledged result pause, and metadata-only refresh without owner imports.
+Only the disposable Meridian launcher is temporarily renamed and restored,
+with its bytes verified. History is established by actual installed launches;
+the source-only race injection uses scripted terminal inputs. No physical
+console, production installation, or academic record mutation is claimed.
+Conditional work-specific cases remain N/A. Execution pending.

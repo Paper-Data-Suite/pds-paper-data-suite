@@ -258,7 +258,17 @@ CASES = (
 )
 
 
-def qualify(output: Path, expected_arch: str) -> dict[str, Any]:
+def qualify(
+    output: Path,
+    expected_arch: str,
+    *,
+    child_source: str = _CHILD,
+    cases: tuple[str, ...] = CASES,
+    marker_prefix: str = "PDS63",
+) -> dict[str, Any]:
+    """Provision the pinned composition and execute an explicit test scenario."""
+    case_marker = f"{marker_prefix}_CASE_PASSED="
+    receipt_marker = f"{marker_prefix}_RECEIPT="
     output = output.resolve()
     if output.exists() or output.is_relative_to(REPO.resolve()):
         raise ValueError("output must be a new directory outside the checkout")
@@ -277,7 +287,7 @@ def qualify(output: Path, expected_arch: str) -> dict[str, Any]:
         "production_modified": False,
     }
     try:
-        with tempfile.TemporaryDirectory(prefix="pds63-", dir=output) as temp:
+        with tempfile.TemporaryDirectory(prefix="pds-acceptance-", dir=output) as temp:
             base = Path(temp)
             home = base / "profile"
             home.mkdir()
@@ -352,7 +362,7 @@ def qualify(output: Path, expected_arch: str) -> dict[str, Any]:
                 raise ValueError("child interpreter architecture mismatch")
             receipt["stage"] = "functional"
             script = base / "installed_scenario.py"
-            script.write_text(_CHILD, encoding="utf-8")
+            script.write_text(child_source, encoding="utf-8")
             pin_file = base / "pins.json"
             pin_file.write_text(json.dumps(pins), encoding="utf-8")
             result = subprocess.run(
@@ -365,22 +375,22 @@ def qualify(output: Path, expected_arch: str) -> dict[str, Any]:
                 result.stdout + "\n" + result.stderr, encoding="utf-8",
             )
             passed = [
-                line.removeprefix("PDS63_CASE_PASSED=")
+                line.removeprefix(case_marker)
                 for line in result.stdout.splitlines()
-                if line.startswith("PDS63_CASE_PASSED=")
+                if line.startswith(case_marker)
             ]
             receipt["cases"] = [
                 {"case": case, "status": "PASS" if case in passed else "NOT_PASSED"}
-                for case in CASES
+                for case in cases
             ]
             print(result.stdout, end="")
-            if result.returncode or tuple(passed) != CASES:
+            if result.returncode or tuple(passed) != cases:
                 print(result.stderr[-6000:], file=sys.stderr)
                 raise RuntimeError("installed recent applications qualification failed")
             evidence = [
-                json.loads(line.removeprefix("PDS63_RECEIPT="))
+                json.loads(line.removeprefix(receipt_marker))
                 for line in result.stdout.splitlines()
-                if line.startswith("PDS63_RECEIPT=")
+                if line.startswith(receipt_marker)
             ]
             if len(evidence) != 1 or evidence[0]["architecture"] != expected_arch:
                 raise ValueError("installed runtime receipt mismatch")
@@ -389,7 +399,7 @@ def qualify(output: Path, expected_arch: str) -> dict[str, Any]:
             receipt["status"] = "PASS"
     except Exception as error:
         receipt["failure_type"] = type(error).__name__
-        print(f"PDS63_FAILED={type(error).__name__}", file=sys.stderr)
+        print(f"{marker_prefix}_FAILED={type(error).__name__}", file=sys.stderr)
     finally:
         (output / "receipt.json").write_text(
             json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8",
