@@ -291,11 +291,19 @@ stored component IDs with current availability.
 
 ## Future boundaries and sequencing
 
-This v1 facility is only the privacy-minimized persistence foundation for top-level
-suite navigation. It does not implement the later v0.2.0 recent-work/continue-task
-workflow in issue #24. That later work must separately define owner-provided work
-references, stale-reference handling, privacy limits, and safe actions rather than
-expanding this file into a cross-module learner or task database.
+Teacher Home option 11 reopens applications normally; it does not restore
+work items or nested menus. It refreshes history and launch eligibility on entry,
+on R, after a Notes return, and before a numeric choice is acted on. If history
+changes between display and selection, the teacher chooses again from the fresh
+list. Unavailable rows remain visible, with a safe reason and next step on
+selection. Failed launches retain a result pause (not a shortcut prompt).
+Missing history and unreadable settings are distinct; no read-only action
+rewrites settings.
+
+The [#24 released-contract audit](../integration/issue24-recent-applications.md)
+found no qualified Suite-facing work-specific continuation boundary in the
+reviewed release composition. Schema v1 remains unchanged. Work-specific
+handoffs are deferred, not simulated by ordinary reopen or inert action IDs.
 
 Issue #12 also does not adopt unreleased Core APIs or change the exact Core row in
 the active suite compatibility manifest. After #12 and the authenticated Core
@@ -327,4 +335,4 @@ bytes unchanged.
 
 ### Issue #63 installed regression
 
-Run `python -m scripts.issue63_installed_acceptance --architecture win-amd64 --output <new-directory>` or `win-arm64` with the corresponding native interpreter. This scenario builds a noneditable Suite wheel from clean Git source, uses the #65 official hash-pinned owner composition with the independently verified Meridian v0.4.3 wheel named in #63, and exercises actual installed `pds launch`, settings management, Teacher Home Recent Applications and a genuine reopened application. All workspace and profile state is disposable. The installed scenario tests the original defect, not a change to the release or migration composition. A/B source qualification: 184 passed, 5 existing platform skips, zero failures; installed execution pending.
+Run `python -m scripts.issue63_installed_acceptance --architecture win-amd64 --output <new-directory>` or `win-arm64` with the corresponding native interpreter. This scenario builds a noneditable Suite wheel from clean Git source, uses the #65 official hash-pinned owner composition with the independently verified Meridian v0.4.3 wheel named in #63, and exercises actual installed `pds launch`, settings management, Teacher Home Recent Applications and a genuine reopened application. All workspace and profile state is disposable. The installed scenario tests the original defect, not a change to the release or migration composition. A/B source qualification: 184 passed, 5 existing platform skips, zero failures. #63 completed with 20/20 installed cases (10 native x64, 10 native ARM64), 6,084 local tests passed, 21/21 pre-merge and 19/19 post-merge checks. See issue #63 and PR #69 for the exact qualification receipts.

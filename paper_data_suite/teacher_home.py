@@ -444,7 +444,8 @@ def _launch(
     output: TextIO,
     header: _Header,
     launch: Callable[[str], int],
-) -> None:
+) -> bool:
+    """Return whether the foreground launch completed successfully."""
     if not app.selectable:
         header.print("Application Unavailable", output=output)
         output.write(
@@ -452,7 +453,7 @@ def _launch(
             f"Reason: {app.unavailable_reason}\n"
             f"Next step: {app.remediation}\n"
         )
-        return
+        return False
     # CLI's existing _run_launch() is the authorization, action-time inventory
     # recheck, foreground subprocess and recent-component recording authority.
     output.write(f"Opening {app.display_name} through pds launch...\n")
@@ -462,7 +463,7 @@ def _launch(
     except KeyboardInterrupt:
         header.print("Application Result", output=output)
         output.write("Application launch interrupted; returning to Teacher Home.\n")
-        return
+        return False
     except (ApplicationLaunchExecutionError, ApplicationLaunchRefusedError, OSError):
         # Bounded launcher failures should not end the interactive Suite shell.
         # Do not print raw exception text: it may contain private local paths.
@@ -472,15 +473,17 @@ def _launch(
             "Run pds modules for current-environment diagnostics. "
             "Returning to Teacher Home.\n"
         )
-        return
+        return False
     header.print("Application Result", output=output)
     if result == 0:
         output.write(f"Returned from {app.display_name}.\n")
+        return True
     else:
         output.write(
             f"{app.display_name} did not complete successfully "
             f"(Suite launch status {result}). Returning to Teacher Home.\n"
         )
+    return False
 
 
 def _recent_screen(
@@ -489,15 +492,14 @@ def _recent_screen(
     output: TextIO,
     header: _Header,
     recent: Callable[[], tuple[str, ...]],
-    applications: tuple[HomeApplication, ...],
     launch: Callable[[str], int],
     notes_access: _NotesAccess,
     refresh_applications: Callable[[], tuple[HomeApplication, ...]],
 ) -> bool:
-    def read_recent(
-        current: tuple[HomeApplication, ...],
-    ) -> tuple[dict[str, HomeApplication], tuple[str, ...], str | None]:
-        by_id = {app.component_id: app for app in current}
+    def read_recent() -> tuple[
+        dict[str, HomeApplication], tuple[str, ...], str | None
+    ]:
+        by_id = {app.component_id: app for app in refresh_applications()}
         try:
             return by_id, tuple(value for value in recent() if value in by_id)[:5], None
         except (SuiteSettingsError, OSError):
@@ -506,20 +508,26 @@ def _recent_screen(
                 "no settings were changed."
             )
 
-    by_id, ids, notice = read_recent(applications)
+    by_id, ids, read_error = read_recent()
+    notice: str | None = None
     while True:
         header.print("Recent Applications", output=output)
         output.write(
             "\nThis is application history, not a list of recent work items.\n"
+            "Select a number to open the application normally.\n"
         )
         if notice:
             output.write(notice + "\n")
-        if not ids:
-            output.write("No readable recent applications.\n")
+            notice = None
+        if read_error:
+            output.write(read_error + "\n")
+            output.write("Run pds settings show for details, or refresh.\n")
+        elif not ids:
+            output.write("No recent applications.\n")
         for number, component_id in enumerate(ids, start=1):
             app = by_id[component_id]
             output.write(f" {number}. {app.display_name} — {app.status}\n")
-        output.write("\nB. Back   M. Main Menu   Q. Quit\n")
+        output.write("\nR. Refresh   B. Back   M. Main Menu   Q. Quit\n")
         notes_access.show_prompt_hint(notes_access.observe())
         raw = _choice(input_stream, output, raw=True)
         if raw is None:
@@ -527,7 +535,7 @@ def _recent_screen(
         destination = notes_access.shortcut(raw)
         if destination is not None:
             if destination == "back":
-                by_id, ids, notice = read_recent(refresh_applications())
+                by_id, ids, read_error = read_recent()
                 continue
             return destination == "quit"
         choice = raw.strip().casefold()
@@ -535,15 +543,32 @@ def _recent_screen(
             return True
         if _navigation(choice, at_home=False) == "home":
             return False
+        if choice == "r":
+            by_id, ids, read_error = read_recent()
+            continue
         if choice.isascii() and choice.isdecimal() and 1 <= int(choice) <= len(ids):
-            _launch(
-                app=by_id[ids[int(choice) - 1]],
-                output=output,
-                header=header,
-                launch=launch,
-            )
-            return False
-        output.write("Choose a listed application, B, M, or Q.\n")
+            selected = ids[int(choice) - 1]
+            previous_ids = ids
+            by_id, ids, read_error = read_recent()
+            if read_error:
+                continue
+            if ids != previous_ids:
+                notice = "Recent history changed. Choose again from the refreshed list."
+                continue
+            app = by_id[selected]
+            if not app.selectable:
+                notice = (
+                    f"{app.display_name} cannot be launched ({app.status}).\n"
+                    f"Reason: {app.unavailable_reason}\n"
+                    f"Next step: {app.remediation}"
+                )
+                continue
+            # The existing CLI launcher still revalidates the selected ID.
+            if _launch(app=app, output=output, header=header, launch=launch):
+                return False
+            # Failed launch feedback must survive the next screen clear.
+            return _wait_on_diagnostic_result(input_stream, output)
+        output.write("Choose a listed application, R, B, M, or Q.\n")
 
 
 def _wait_on_diagnostic_result(input_stream: TextIO, output: TextIO) -> bool:
@@ -798,7 +823,6 @@ def run_teacher_home(
                 output=output,
                 header=header,
                 recent=recent,
-                applications=applications,
                 launch=launch,
                 notes_access=notes_access,
                 refresh_applications=lambda: build_home_applications(
