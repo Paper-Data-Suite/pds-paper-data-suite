@@ -63,3 +63,15 @@ A/B source: review above, targeted screen change and focused real-file tests.
 C: qualify changed installed interaction with the existing #63 pinned composition
 where applicable. Record actual new cases separately from reused historical
 evidence. No physical-console claim, production action, or intermediate release.
+
+### A/B regression correction
+
+Initial focused run at `2d0f4387bd2d04009e922d28c3b66d85ac6e0113`: Ruff and mypy passed; 193 tests passed,
+5 existing platform skips, 2 failures. Both failures originate from the same
+#52 synthetic witness expecting exactly one history read. #24 deliberately
+rechecks the history at selection, so the witness now requires exactly two
+read-only observations (entry and selection). Its two launch calls, owner
+routing, explicit doctor/help gates, no Notes writes, zero actual producer
+launches, privacy and historical source-only evidence classification remain
+unchanged. The test additionally checks the emitted recent-read count.
+No production implementation change. Corrected candidate retest pending.

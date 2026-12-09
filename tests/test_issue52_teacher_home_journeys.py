@@ -81,6 +81,7 @@ def test_automated_teacher_journey_covers_owner_boundaries() -> None:
     assert scenario["status"] == "passed"
     assert scenario["approved_application_count"] == 6
     assert scenario["synthetic_launch_count"] == 2
+    assert scenario["recent_read_count"] == 2
     assert scenario["actual_producer_launches"] == 0
     assert scenario["notes_writes"] == 0
     assert not scenario["real_terminal_vt_qualified"]
