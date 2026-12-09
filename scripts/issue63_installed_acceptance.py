@@ -287,7 +287,9 @@ def qualify(
         "production_modified": False,
     }
     try:
-        with tempfile.TemporaryDirectory(prefix="pds-acceptance-", dir=output) as temp:
+        with tempfile.TemporaryDirectory(
+            prefix=f"{marker_prefix.lower()}-", dir=output,
+        ) as temp:
             base = Path(temp)
             home = base / "profile"
             home.mkdir()
