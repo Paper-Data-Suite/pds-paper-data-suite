@@ -588,7 +588,9 @@ def test_recent_back_reconstructs_history_and_inventory(
     )
     code, output = _drive_shortcuts("11\n:notes\nq\n", recent=recent, collect=collect)
     assert code == 0
-    assert len(inventory_reads) == len(history_reads) == 2
+    # Home observation, fresh Recent entry, then fresh Notes return.
+    assert len(inventory_reads) == 3
+    assert len(history_reads) == 2
     sections = output.split("Paper Data Suite\nRecent Applications\n")
     assert len(sections) == 3
     assert "1. ScoreForm" in sections[1]

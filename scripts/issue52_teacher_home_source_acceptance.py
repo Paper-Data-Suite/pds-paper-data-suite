@@ -131,7 +131,11 @@ def source_journey() -> dict[str, object]:
     _require(calls == ["scoreform", "scoreform"], "launch routing/order changed")
     _require(doctor_calls == ["doctor"], "doctor not explicitly gated")
     _require(help_calls == ["help"], "help dispatch not invoked once")
-    _require(recent_calls == ["read-only"], "recent list read count changed")
+    # #24 reads once on entry and again before acting on the displayed row.
+    _require(
+        recent_calls == ["read-only", "read-only"],
+        "recent entry and selection must each read history",
+    )
     _require(
         rendered.count("Paper Data Suite\nTeacher Home\n") >= 10,
         "home did not redraw",

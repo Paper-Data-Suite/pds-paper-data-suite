@@ -159,3 +159,14 @@ Owner explicitly directed that Suite #21 deliver a usable teacher feature rather
 ### Suite #54 — workspace-native Notes adoption (development)
 
 See [Notes & Tasks integration](issue54-notes-tasks.md). Core 0.6.7 implements `notes.records.v1`, `notes.menu.v1`, `notes.cli.v1` and `terminal.notes_command.v1`; #53's classroom integration is merged. Suite #54 option 8 requires local compatibility and the two Notes service/menu capabilities; the four audited menu-choice shortcuts additionally require the public parser. Notes uses the selected workspace tree and is included in whole-workspace backups, superseding the historical OS-user portability design. Source Batch A passed on the Claw (160 tests, released Core admission 3/3). Batch B and installed lifecycle/backup/conflict acceptance remain pending; producer adoption is independent.
+
+### Suite #24 — recent navigation and continuation disposition
+
+See [the #24 release-contract audit](issue24-recent-applications.md). #63 qualified
+schema-v1 recent IDs and genuine installed reopening on x64 and ARM64. The
+six reviewed release surfaces do not establish a qualified Suite-facing
+work-specific handoff. Keep application history separate from owner-local
+context and inert operations action references; defer work-specific continuation.
+#24 targets fresh recent history/availability, safe selection and readable
+failure recovery without extending settings or creating a second launch path.
+Installed #24 qualification is pending.
