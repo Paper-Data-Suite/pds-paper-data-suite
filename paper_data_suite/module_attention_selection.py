@@ -59,12 +59,15 @@ def _refused(
 
 
 def _approved_owners(value: object) -> tuple[str, ...] | None:
-    """Require an explicit, nonempty, unambiguous subset of the supported class owners."""
+    """Require an explicit, nonempty subset of supported class owners."""
     if not isinstance(value, tuple) or type(value) is not tuple:
         return None
     if not 1 <= len(value) <= len(CLASS_ATTENTION_OWNERS):
         return None
-    if any(type(owner) is not str or owner not in CLASS_ATTENTION_OWNERS for owner in value):
+    if any(
+        type(owner) is not str or owner not in CLASS_ATTENTION_OWNERS
+        for owner in value
+    ):
         return None
     if len(set(value)) != len(value):
         return None

@@ -11,7 +11,7 @@ No owner action or readiness is ever dispatched.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from importlib import import_module
 from pathlib import Path
 from typing import Literal, cast
@@ -250,8 +250,10 @@ def evaluate_explicit_selected_attention(
     if (
         type(requested_owners) is not tuple
         or not requested_owners
-        or any(type(owner) is not str or owner not in CLASS_ATTENTION_OWNERS
-               for owner in requested_owners)
+        or any(
+            type(owner) is not str or owner not in CLASS_ATTENTION_OWNERS
+            for owner in requested_owners
+        )
         or len(requested_owners) != len(set(requested_owners))
         or requested_owners != tuple(
             owner for owner in CLASS_ATTENTION_OWNERS if owner in requested_owners
@@ -372,6 +374,19 @@ def evaluate_explicit_selected_attention(
         projection = project_module_attention(
             metadata_inventory=inventory, profile_inventory=profile_inventory,
             request=scope.request, invocation_results=tuple(invocations),
+        )
+        # Unselected declared providers were deliberately not diagnosed.
+        projection = replace(
+            projection,
+            modules=tuple(
+                replace(row, state="not_evaluated")
+                if row.module_id not in requested_owners
+                and row.metadata_state == "declared_unvalidated"
+                and row.profile_state == "diagnosis_missing"
+                and row.state == "profile_unqualified"
+                else row
+                for row in projection.modules
+            ),
         )
         display = filter_attention_projection(projection)
     except Exception:

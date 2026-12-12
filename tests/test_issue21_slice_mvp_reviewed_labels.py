@@ -135,7 +135,8 @@ def test_exact_approved_pairs_match_pinned_release_catalogues() -> None:
 
 
 @pytest.mark.parametrize(
-    "owner", ("scoreform", "quillan", "concord", "meridian", "portia", "vitrine")
+    "owner",
+    ("scoreform", "quillan", "concord", "meridian", "portia", "vitrine"),
 )
 def test_other_owner_codes_never_borrow_a_reviewed_label(owner: str) -> None:
     for other, codes in _EXPECTED_CODES.items():

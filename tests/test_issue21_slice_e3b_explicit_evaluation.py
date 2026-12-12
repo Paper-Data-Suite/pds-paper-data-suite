@@ -199,7 +199,8 @@ def test_permission_off_fails_before_custody_metadata_and_callbacks(
 
 
 @pytest.mark.parametrize(
-    "owners", [(), ("vitrine",), ("scoreform", "scoreform"), ("portia", "meridian")]
+    "owners",
+    [(), ("vitrine",), ("scoreform", "scoreform"), ("portia", "meridian")],
 )
 def test_invalid_owner_selection_refuses_before_loading(
     synthetic_root: Path, owners: tuple[str, ...],
@@ -567,3 +568,24 @@ def test_issue22_five_callbacks_exact_consent_and_privacy(
     assert "Vitrine: Attention not evaluated" in text
     assert PRIVATE not in text and "never_execute" not in text
     assert _snapshot(synthetic_root) == before
+
+
+def test_issue22_selected_failure_is_not_unselected(
+    synthetic_root: Path,
+) -> None:
+    def custody(path: Path, owner: str) -> InstalledCustody:
+        if owner == "portia":
+            return InstalledCustody("wheel_invalid", ("core", owner))
+        return _custody(path, owner)
+
+    result = _run(
+        synthetic_root, owners=("meridian", "portia"), custody=custody,
+    )
+    assert result.code == "selected_partial"
+    assert result.display is not None
+    rows = {row.module_id: row for row in result.display.rows}
+    assert rows["meridian"].state == "evaluated_items"
+    assert rows["portia"].state == "profile_unqualified"
+    assert rows["vitrine"].state == "not_evaluated"
+    assert rows["scoreform"].state == "not_evaluated"
+    assert result.display.evaluated_modules == 1

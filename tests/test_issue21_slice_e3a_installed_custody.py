@@ -266,11 +266,15 @@ def test_wheel_member_traversal_is_refused(
 def test_source_import_does_not_import_producers() -> None:
     preloaded = frozenset(
         item for item in sys.modules
-        if item.split(".", 1)[0] in {"scoreform", "quillan", "concord", "meridian", "vitrine", "portia"}
+        if item.split(".", 1)[0] in {
+            "scoreform", "quillan", "concord", "meridian", "vitrine", "portia",
+        }
     )
     assert custody._GROUP == "paper_data_suite.module_operations"
     after = frozenset(
         item for item in sys.modules
-        if item.split(".", 1)[0] in {"scoreform", "quillan", "concord", "meridian", "vitrine", "portia"}
+        if item.split(".", 1)[0] in {
+            "scoreform", "quillan", "concord", "meridian", "vitrine", "portia",
+        }
     )
     assert preloaded == after

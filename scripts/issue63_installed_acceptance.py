@@ -306,6 +306,9 @@ def qualify(
             receipt["commit"] = run(
                 ["git", "rev-parse", "HEAD"], cwd=REPO, env=network,
             ).stdout.strip()
+            receipt["tree"] = run(
+                ["git", "rev-parse", "HEAD^{tree}"], cwd=REPO, env=network,
+            ).stdout.strip()
             archive = base / "source.zip"
             run(
                 ["git", "archive", "--format=zip", "-o", str(archive), "HEAD"],
@@ -388,7 +391,7 @@ def qualify(
             print(result.stdout, end="")
             if result.returncode or tuple(passed) != cases:
                 print(result.stderr[-6000:], file=sys.stderr)
-                raise RuntimeError("installed recent applications qualification failed")
+                raise RuntimeError(f"{marker_prefix} installed qualification failed")
             evidence = [
                 json.loads(line.removeprefix(receipt_marker))
                 for line in result.stdout.splitlines()
