@@ -986,6 +986,49 @@ DependencyWorkflowService(root).create(support_work_ref(), dependency_record(
     dependency_id="dep_required_review", target_id="spp_beta",
 ))
 _activate_root(service, stored, review_on=review_on)
+# Check both support categories before adding a sixth category. The existing
+# teacher renderer shows at most five per owner, sorted by category code.
+support_expected = {
+    "portia_follow_up_due": 1,
+    "portia_follow_up_overdue": 1,
+    "portia_review_incomplete": 1,
+    "portia_support_process_dependency_attention": 1,
+    "portia_support_process_review_overdue": 1,
+}
+known_operational_codes = {*support_expected, "portia_recovery_required"}
+
+def assert_native_portia_counts(expected):
+    result = native("portia", CLASS_ID)
+    # Diagnostic is restricted to fixed reviewed codes and counts. No raw
+    # owner text, work references, exception details or private identifiers.
+    report = result.report
+    actual = {}
+    if report is not None:
+        for summary in report.summaries:
+            if summary.code in known_operational_codes:
+                actual[summary.code] = summary.count
+        print("PDS22_PORTIA_OPERATIONAL=" + json.dumps({
+            "known_counts": actual,
+            "summary_count": len(report.summaries),
+            "notice_count": len(report.notices),
+            "evaluated": result.code == "module_operations.evaluated",
+        }, sort_keys=True), flush=True)
+    else:
+        print("PDS22_PORTIA_OPERATIONAL=no_report", flush=True)
+    assert result.code == "module_operations.evaluated"
+    assert report is not None
+    assert not report.notices, "Portia operational report incomplete"
+    assert len(report.summaries) == len(expected), "Portia category census"
+    assert actual == expected, "Portia native operational counts"
+
+before_support = snapshot(root)
+assert_native_portia_counts(support_expected)
+support_view = view(CLASS_ID, "6")
+row_count(support_view, "Support Process reviews overdue")
+row_count(support_view, "Support Process dependencies need review")
+assert "Coverage: 1/6 modules evaluated (partial)" in support_view
+assert snapshot(root) == before_support
+
 # Released Portia prepared-operation witness, same target adaptation as
 # tests/test_attention_operational_sources.py::_prepared_work_operation.
 journal = json.loads(
@@ -1073,10 +1116,18 @@ OperationJournalStore(root).create(
     parse_portia_record("operation_journal", "2", journal), pointer,
 )
 before_operational = snapshot(root)
+assert_native_portia_counts({
+    **support_expected, "portia_recovery_required": 1,
+})
 operational = view(CLASS_ID, "6")
-row_count(operational, "Support Process reviews overdue")
+row_count(operational, "Follow-Ups due")
+row_count(operational, "Follow-Ups overdue")
+row_count(operational, "Reviews incomplete")
 row_count(operational, "Support Process dependencies need review")
 row_count(operational, "Recovery inspection required")
+assert "Support Process reviews overdue (" not in operational
+assert "1 additional matching item(s) not shown (display limit)." in operational
+assert "Coverage: 1/6 modules evaluated (partial)" in operational
 assert snapshot(root) == before_operational
 assert "Vitrine: Attention not evaluated" in operational
 done("support_process_and_recovery")
