@@ -199,7 +199,7 @@ def test_permission_off_fails_before_custody_metadata_and_callbacks(
 
 
 @pytest.mark.parametrize(
-    "owners", [(), ("portia",), ("scoreform", "scoreform")]
+    "owners", [(), ("vitrine",), ("scoreform", "scoreform"), ("portia", "meridian")]
 )
 def test_invalid_owner_selection_refuses_before_loading(
     synthetic_root: Path, owners: tuple[str, ...],
@@ -537,3 +537,33 @@ def test_no_startup_import_or_broad_diagnosis_in_selected_seam() -> None:
     evaluator = inspect.getsource(seam.evaluate_explicit_selected_attention)
     assert "invoke_module_readiness" not in evaluator
     assert "owner_action" not in evaluator
+
+
+def test_issue22_five_callbacks_exact_consent_and_privacy(
+    synthetic_root: Path,
+) -> None:
+    owners = (*OWNERS, "meridian", "portia")
+    factories: list[str] = []
+    callbacks: list[str] = []
+    before = _snapshot(synthetic_root)
+
+    def diagnose(owner: str, distribution: str) -> ProviderDiagnosticResult:
+        factories.append(owner)
+
+        def callback(request: ModuleOperationsRequest) -> ModuleAttentionReport:
+            callbacks.append(owner)
+            return _report(owner, request)
+
+        return _diag(owner, distribution, callback=callback)
+
+    result = _run(synthetic_root, owners=owners, diagnose=diagnose)
+    assert result.fully_evaluated
+    assert factories == callbacks == list(owners)
+    assert result.display is not None
+    assert result.display.evaluated_modules == 5
+    assert result.display.coverage == "partial"
+    text = format_attention_display(result.display)
+    assert "Coverage: 5/6" in text
+    assert "Vitrine: Attention not evaluated" in text
+    assert PRIVATE not in text and "never_execute" not in text
+    assert _snapshot(synthetic_root) == before

@@ -3,7 +3,8 @@
 Pinned source contract (reviewed 2026-11-30):
 ScoreForm v0.13.0 attention_model.py,
 Quillan v0.10.6 attention_provider.py,
-Concord v0.3.4 workflows/activity_attention.py.
+Concord v0.3.4 workflows/activity_attention.py;
+Meridian v0.4.3 proficiency_attention.py and Portia v0.2.0 attention taxonomy.
 """
 
 from __future__ import annotations
@@ -81,6 +82,37 @@ _EXPECTED_CODES: dict[str, tuple[str, ...]] = {
         "concord_share_publish",
         "concord_share_supersede",
     ),
+    "meridian": (
+        "meridian_evidence_review_pending",
+        "meridian_membership_review_pending",
+        "meridian_attempt_decision_pending",
+        "meridian_contract_unsupported",
+        "meridian_source_withdrawn",
+        "meridian_source_superseded",
+        "meridian_native_value_unmapped",
+        "meridian_grade_item_calculation_stale",
+        "meridian_academic_period_calculation_stale",
+        "meridian_grade_result_stale",
+        "meridian_reporting_publication_changed",
+        "meridian_reporting_snapshot_refresh_needed",
+        "meridian_reporting_snapshot_selection_pending",
+        "meridian_planning_review_pending",
+        "meridian_planning_review_selection_pending",
+        "meridian_planning_review_stale",
+    ),
+    "portia": (
+        "portia_follow_up_due",
+        "portia_follow_up_overdue",
+        "portia_review_incomplete",
+        "portia_integrity_conflict",
+        "portia_integrity_review_required",
+        "portia_recovery_required",
+        "portia_quarantine_active",
+        "portia_derived_state_stale",
+        "portia_support_process_review_due",
+        "portia_support_process_review_overdue",
+        "portia_support_process_dependency_attention",
+    ),
 }
 
 
@@ -90,7 +122,7 @@ def test_exact_approved_pairs_match_pinned_release_catalogues() -> None:
         for owner, codes in _EXPECTED_CODES.items()
         for code in codes
     }
-    assert len(expected) == 45
+    assert len(expected) == 72
     assert set(_REVIEWED_LABELS) == expected
     for (owner, code), label in _REVIEWED_LABELS.items():
         assert code.startswith(owner + "_")
@@ -102,7 +134,9 @@ def test_exact_approved_pairs_match_pinned_release_catalogues() -> None:
         assert label_for_attention_category(owner, code) == label
 
 
-@pytest.mark.parametrize("owner", ("scoreform", "quillan", "concord"))
+@pytest.mark.parametrize(
+    "owner", ("scoreform", "quillan", "concord", "meridian", "portia", "vitrine")
+)
 def test_other_owner_codes_never_borrow_a_reviewed_label(owner: str) -> None:
     for other, codes in _EXPECTED_CODES.items():
         if owner != other:

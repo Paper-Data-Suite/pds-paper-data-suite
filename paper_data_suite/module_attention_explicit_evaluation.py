@@ -31,6 +31,7 @@ from paper_data_suite.module_attention_installed_custody import (
     InstalledCustody,
     inspect_installed_owner,
 )
+from paper_data_suite.module_attention_owner_policy import CLASS_ATTENTION_OWNERS
 from paper_data_suite.module_attention_projection import project_module_attention
 from paper_data_suite.module_attention_rendering import (
     AttentionDisplay,
@@ -51,7 +52,6 @@ from paper_data_suite.module_operations_inventory import (
     collect_module_operations_metadata,
 )
 
-_OWNERS = ("scoreform", "quillan", "concord")
 _APPROVED = tuple(item for item in APPROVED_COMPONENTS if item.launchable)
 _DISTRIBUTIONS = {
     item.component_id: item.distribution for item in _APPROVED
@@ -246,6 +246,17 @@ def evaluate_explicit_selected_attention(
         return SelectedAttentionOutcome("approval_required")
     # School-wide/classless execution requires separate privacy acceptance.
     if type(class_id) is not str or not class_id:
+        return SelectedAttentionOutcome("scope_refused")
+    if (
+        type(requested_owners) is not tuple
+        or not requested_owners
+        or any(type(owner) is not str or owner not in CLASS_ATTENTION_OWNERS
+               for owner in requested_owners)
+        or len(requested_owners) != len(set(requested_owners))
+        or requested_owners != tuple(
+            owner for owner in CLASS_ATTENTION_OWNERS if owner in requested_owners
+        )
+    ):
         return SelectedAttentionOutcome("scope_refused")
     scope = _fresh_scope(
         workspace_root, active_school_year, class_id,

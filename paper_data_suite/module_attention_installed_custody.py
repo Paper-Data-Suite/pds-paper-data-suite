@@ -21,6 +21,8 @@ from importlib import metadata
 from pathlib import Path
 from typing import Final, Literal
 
+from paper_data_suite.module_attention_owner_policy import CLASS_ATTENTION_OWNERS
+
 _GROUP: Final = "paper_data_suite.module_operations"
 _MAX_MEMBERS: Final = 4096
 _MAX_WHEEL_BYTES: Final = 48 * 1024 * 1024
@@ -47,6 +49,16 @@ _PINS: Final = {
         "pds-concord", "0.3.4", "pds_concord-0.3.4-py3-none-any.whl",
         "35fbebf4338420c83047f0cb4a09d06b22bb493abf4d67e6082e59ae4fc35b23",
         "concord", "concord.pds_operations:get_module_operations_profile",
+    ),
+    "meridian": (
+        "pds-meridian", "0.4.3", "pds_meridian-0.4.3-py3-none-any.whl",
+        "4ce73b90202e626f7772b77bdad7a63c1ba1b27709d51d2bebb41b0aaf9f2fed",
+        "meridian", "meridian.pds_operations:get_module_operations_profile",
+    ),
+    "portia": (
+        "pds-portia", "0.2.0", "pds_portia-0.2.0-py3-none-any.whl",
+        "7ae545e62740b4411736fc55e572a86384ed8714f1f65346d65e36a7943f3550",
+        "portia", "portia.pds_operations:get_module_operations_profile",
     ),
 }
 
@@ -226,9 +238,7 @@ def inspect_installed_owner(
     ),
 ) -> InstalledCustody:
     """Nonexecuting Core+one-owner installed bytes, metadata and EP check."""
-    if type(owner) is not str or owner not in (
-        "scoreform", "quillan", "concord"
-    ):
+    if type(owner) is not str or owner not in CLASS_ATTENTION_OWNERS:
         return InstalledCustody("owner_unapproved")
     examined = ("core", owner)
     if not _safe_wheelhouse(wheelhouse):

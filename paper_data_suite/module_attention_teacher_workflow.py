@@ -24,13 +24,19 @@ from pds_core.workspace import resolve_workspace_root
 from paper_data_suite.attention_artifact_store import (
     managed_attention_artifact_directory,
 )
+from paper_data_suite.module_attention_owner_policy import CLASS_ATTENTION_OWNERS
 from paper_data_suite.module_attention_rendering import (
     AttentionDisplay,
     format_attention_display,
 )
 
-_OWNERS = ("scoreform", "quillan", "concord")
-_LABELS = ("ScoreForm", "Quillan", "Concord")
+_OWNERS = CLASS_ATTENTION_OWNERS
+_LABELS = ("ScoreForm", "Quillan", "Concord", "Meridian", "Portia")
+_CHOICES = {
+    "1": (_OWNERS[0],), "2": (_OWNERS[1],), "3": (_OWNERS[2],),
+    "4": _OWNERS[:3], "5": (_OWNERS[3],), "6": (_OWNERS[4],),
+    "7": _OWNERS,
+}
 _MAX_CLASSES = 40
 _CLASS_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,64}\Z")
 _OWNER_REASON = {
@@ -247,7 +253,10 @@ def run_manual_attention(
     output.write(
         f"\nClass: {class_id} ({context.year})\n"
         "\nModule:\n 1. ScoreForm\n 2. Quillan\n 3. Concord\n"
-        " 4. All three\n B. Cancel\nSelection: "
+        " 4. All three (ScoreForm, Quillan, Concord)\n"
+        " 5. Meridian\n 6. Portia\n 7. All five class providers\n"
+        " Vitrine: not available for class-scoped attention.\n"
+        " B. Cancel\nSelection: "
     )
     output.flush()
     owner_choice = _read_selection(input_stream)
@@ -257,17 +266,11 @@ def run_manual_attention(
         return True
     if owner_choice == "b":
         return False
-    if owner_choice not in {"1", "2", "3", "4"}:
+    if owner_choice not in _CHOICES:
         output.write("No module selected; no evaluation started.\n")
         return False
-    owners = (
-        _OWNERS if owner_choice == "4"
-        else (_OWNERS[int(owner_choice) - 1],)
-    )
-    labels = (
-        ", ".join(_LABELS) if owner_choice == "4"
-        else _LABELS[int(owner_choice) - 1]
-    )
+    owners = _CHOICES[owner_choice]
+    labels = ", ".join(_LABELS[_OWNERS.index(owner)] for owner in owners)
 
     show_header("Attention Needed — Confirm")
     output.write(
