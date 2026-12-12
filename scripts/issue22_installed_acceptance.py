@@ -942,7 +942,9 @@ def _ready_root(
     beta_active: bool = False,
     gamma_active: bool = False,
 ) -> tuple[
-    SupportProcessWorkflowService, SupportProcessParticipantWorkflowService, StoredRecord,
+    SupportProcessWorkflowService,
+    SupportProcessParticipantWorkflowService,
+    StoredRecord,
 ]:
     root_service = SupportProcessWorkflowService(tmp_path)
     root = root_service.create(root_record(review_on=review_on))
