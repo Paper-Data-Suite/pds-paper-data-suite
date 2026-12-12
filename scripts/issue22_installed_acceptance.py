@@ -802,7 +802,9 @@ def root_record(
         "status": status,
         "workflow_state": workflow_state,
         "summary": "Synthetic bounded Support Process.",
-        "initiation": {"kind": "teacher_identified_need", "detail": "Synthetic planning need."},
+        "initiation": {
+            "kind": "teacher_identified_need", "detail": "Synthetic planning need.",
+        },
         "creation_source": {"type": "digital_entry"},
         "created_at": T0,
         "created_by": AGENT,
@@ -897,11 +899,15 @@ def _activate_participant(
     *,
     updated_at: str = T5,
 ) -> None:
-    reference = support_process_participant_reference(support_work_ref(), participant_id)
+    reference = support_process_participant_reference(
+        support_work_ref(), participant_id,
+    )
     prior = service.load_exact(reference)
     service.transition_lifecycle(
         reference,
-        support_participant_record(participant_id, status="active", updated_at=updated_at),
+        support_participant_record(
+            participant_id, status="active", updated_at=updated_at,
+        ),
         expected=prior.fingerprint,
         transition_id=f"lct_{participant_id}_active",
         reason_code="planning_confirmed",
@@ -913,11 +919,15 @@ def _invalidate_participant(
     service: SupportProcessParticipantWorkflowService,
     participant_id: str,
 ) -> None:
-    reference = support_process_participant_reference(support_work_ref(), participant_id)
+    reference = support_process_participant_reference(
+        support_work_ref(), participant_id,
+    )
     prior = service.load_exact(reference)
     service.transition_lifecycle(
         reference,
-        support_participant_record(participant_id, status="invalidated", updated_at=T15),
+        support_participant_record(
+            participant_id, status="invalidated", updated_at=T15,
+        ),
         expected=prior.fingerprint,
         transition_id=f"lct_{participant_id}_invalidated",
         reason_code="recording_error",
@@ -931,7 +941,9 @@ def _ready_root(
     review_on: str | None = None,
     beta_active: bool = False,
     gamma_active: bool = False,
-) -> tuple[SupportProcessWorkflowService, SupportProcessParticipantWorkflowService, StoredRecord]:
+) -> tuple[
+    SupportProcessWorkflowService, SupportProcessParticipantWorkflowService, StoredRecord,
+]:
     root_service = SupportProcessWorkflowService(tmp_path)
     root = root_service.create(root_record(review_on=review_on))
 
@@ -941,7 +953,9 @@ def _ready_root(
         ("spp_beta", beta_active),
         ("spp_gamma", gamma_active),
     ):
-        participant_service.create(support_work_ref(), support_participant_record(participant_id))
+        participant_service.create(
+            support_work_ref(), support_participant_record(participant_id),
+        )
         if active:
             _activate_participant(participant_service, participant_id)
 
@@ -1079,6 +1093,7 @@ def main() -> int:
         "--architecture", required=True, choices=("win-amd64", "win-arm64")
     )
     args = parser.parse_args()
+    compile(_CHILD, "<issue22-installed-child>", "exec")
     receipt = qualify(
         args.output, args.architecture,
         child_source=_CHILD, cases=CASES, marker_prefix="PDS22",
