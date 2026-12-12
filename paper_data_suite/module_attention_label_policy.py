@@ -2,10 +2,10 @@
 
 A structurally valid Core owner label or notice is *not* privacy-reviewed.
 Only these exact (module_id, code) pairs, independently reviewed against the
-four pinned public release sources, receive fixed teacher-facing labels.
+pinned public release sources, receive fixed teacher-facing labels.
 Unknown codes (including source-created private text) stay generic.
 
-Suite #21 owns this release-pinned table; it does not trust or print producer
+Suite #21/#22 own this release-pinned table; it does not trust or print producer
 report labels, class/work references, notice summaries or action metadata.
 """
 
@@ -25,6 +25,8 @@ _APPROVED_IDS: Final[frozenset[str]] = frozenset(
 # ScoreForm v0.13.0 scoreform/attention_model.py (8 fixed codes);
 # Quillan v0.10.6 quillan/attention_provider.py (17 fixed codes);
 # Concord v0.3.4 concord/workflows/activity_attention.py (20 fixed codes).
+# Meridian v0.4.3 meridian/proficiency_attention.py (16 fixed codes);
+# Portia v0.2.0 portia/attention/taxonomy.py (11 fixed codes).
 # Wording names workflow states, never an individual or academic judgment.
 # A future version/code must undergo new review; do not import provider labels.
 _REVIEWED_LABELS: Final[Mapping[tuple[str, str], str]] = MappingProxyType({
@@ -121,6 +123,62 @@ _REVIEWED_LABELS: Final[Mapping[tuple[str, str], str]] = MappingProxyType({
         "Current result ready for teacher-approved publication",
     ("concord", "concord_share_supersede"):
         "Newer result ready to replace published result",
+    # Meridian: evidence, currentness and reporting
+    ("meridian", "meridian_evidence_review_pending"):
+        "New evidence needs review",
+    ("meridian", "meridian_membership_review_pending"):
+        "Grade Item membership needs review",
+    ("meridian", "meridian_attempt_decision_pending"):
+        "Attempt decisions pending",
+    ("meridian", "meridian_contract_unsupported"):
+        "Evidence contract needs owner review",
+    ("meridian", "meridian_source_withdrawn"):
+        "Withdrawn evidence source needs review",
+    ("meridian", "meridian_source_superseded"):
+        "Superseded evidence source needs review",
+    ("meridian", "meridian_native_value_unmapped"):
+        "Native evidence value mapping needs review",
+    ("meridian", "meridian_grade_item_calculation_stale"):
+        "Grade Item calculation needs review",
+    ("meridian", "meridian_academic_period_calculation_stale"):
+        "Academic Period calculation needs review",
+    ("meridian", "meridian_grade_result_stale"):
+        "Selected Grade result needs review",
+    ("meridian", "meridian_reporting_publication_changed"):
+        "Reporting publication basis changed",
+    ("meridian", "meridian_reporting_snapshot_refresh_needed"):
+        "Selected reporting snapshot needs refresh review",
+    ("meridian", "meridian_reporting_snapshot_selection_pending"):
+        "Reporting snapshot replacement awaits selection",
+    ("meridian", "meridian_planning_review_pending"):
+        "Planning review pending",
+    ("meridian", "meridian_planning_review_selection_pending"):
+        "Planning review selection pending",
+    ("meridian", "meridian_planning_review_stale"):
+        "Selected planning review needs update",
+    # Portia: bounded workflow and operational states
+    ("portia", "portia_follow_up_due"):
+        "Follow-Ups due",
+    ("portia", "portia_follow_up_overdue"):
+        "Follow-Ups overdue",
+    ("portia", "portia_review_incomplete"):
+        "Reviews incomplete",
+    ("portia", "portia_integrity_conflict"):
+        "Integrity conflicts need review",
+    ("portia", "portia_integrity_review_required"):
+        "Integrity findings need review",
+    ("portia", "portia_recovery_required"):
+        "Recovery inspection required",
+    ("portia", "portia_quarantine_active"):
+        "Active Quarantine needs owner attention",
+    ("portia", "portia_derived_state_stale"):
+        "Derived state needs review",
+    ("portia", "portia_support_process_review_due"):
+        "Support Process reviews due",
+    ("portia", "portia_support_process_review_overdue"):
+        "Support Process reviews overdue",
+    ("portia", "portia_support_process_dependency_attention"):
+        "Support Process dependencies need review",
 })
 
 

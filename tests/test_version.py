@@ -56,6 +56,32 @@ def test_production_version_literal_has_one_authoritative_source() -> None:
                 ):
                     historical_versions.add(node.args[4])
             assert len(historical_versions) == 2
+        elif path.name == "module_attention_installed_custody.py":
+            # Exempt only the explicitly identified Portia release version.
+            # Other Suite-version literals in this file remain prohibited.
+            for node in syntax.body:
+                if (
+                    isinstance(node, ast.AnnAssign)
+                    and isinstance(node.target, ast.Name)
+                    and node.target.id == "_PINS"
+                    and isinstance(node.value, ast.Dict)
+                ):
+                    for key, value in zip(node.value.keys, node.value.values):
+                        if (
+                            isinstance(key, ast.Constant)
+                            and key.value == "portia"
+                            and isinstance(value, ast.Tuple)
+                            and len(value.elts) == 6
+                            and isinstance(value.elts[0], ast.Constant)
+                            and value.elts[0].value == "pds-portia"
+                            and isinstance(value.elts[1], ast.Constant)
+                            and value.elts[1].value == "0.2.0"
+                            and isinstance(value.elts[2], ast.Constant)
+                            and value.elts[2].value
+                            == "pds_portia-0.2.0-py3-none-any.whl"
+                        ):
+                            historical_versions.add(value.elts[1])
+            assert len(historical_versions) == 1
         if any(
             isinstance(node, ast.Constant)
             and node.value == EXPECTED_VERSION

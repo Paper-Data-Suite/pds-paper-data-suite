@@ -356,3 +356,24 @@ def test_home_without_option_10_never_imports_attention_worker(
         ),
     )
     assert code == 0
+
+
+@pytest.mark.parametrize(
+    ("choice", "owners"),
+    [
+        ("5", ("meridian",)),
+        ("6", ("portia",)),
+        ("7", ("scoreform", "quillan", "concord", "meridian", "portia")),
+    ],
+)
+def test_issue22_new_class_owner_choices(
+    tmp_path: Path, choice: str, owners: tuple[str, ...],
+) -> None:
+    text, calls, quit_home = _run(tmp_path, f"1\n{choice}\ne\n\n")
+    assert not quit_home
+    assert calls == [(tmp_path.resolve(), "2026-2027", "english_12", owners)]
+    assert f"Coverage: {len(owners)}/6 modules evaluated (partial)" in text
+    assert "Vitrine: not available for class-scoped attention" in text
+    assert "Vitrine: Attention not evaluated" in text
+    _, cancelled, _ = _run(tmp_path, f"1\n{choice}\nb\n")
+    assert cancelled == []

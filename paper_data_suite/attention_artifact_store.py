@@ -11,10 +11,9 @@ from typing import Final
 
 from paper_data_suite.artifact_verification import sha256_file
 from paper_data_suite.compatibility import ReleaseCompatibilityManifest
+from paper_data_suite.module_attention_owner_policy import CLASS_ATTENTION_OWNERS
 
-ATTENTION_ARTIFACT_OWNERS: Final = frozenset(
-    {"core", "scoreform", "quillan", "concord"}
-)
+ATTENTION_ARTIFACT_OWNERS: Final = frozenset(("core", *CLASS_ATTENTION_OWNERS))
 _DIRECTORY: Final = ".pds-attention-artifacts"
 
 

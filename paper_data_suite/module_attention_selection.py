@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Final, Literal
+from typing import Literal
 
 from pds_core.classes import class_folder
 from pds_core.module_operations import (
@@ -22,7 +22,7 @@ from pds_core.routes import classes_dir
 from pds_core.school_years import get_active_school_year, school_year_state_path
 from pds_core.workspace import inspect_workspace_root, resolve_workspace_root
 
-_SELECTION_OWNERS: Final[tuple[str, ...]] = ("scoreform", "quillan", "concord")
+from paper_data_suite.module_attention_owner_policy import CLASS_ATTENTION_OWNERS
 
 ScopeCode = Literal[
     "scope_validated",
@@ -59,16 +59,19 @@ def _refused(
 
 
 def _approved_owners(value: object) -> tuple[str, ...] | None:
-    """Require an explicit, nonempty, unambiguous subset of the first 3 owners."""
+    """Require an explicit, nonempty subset of supported class owners."""
     if not isinstance(value, tuple) or type(value) is not tuple:
         return None
-    if not 1 <= len(value) <= len(_SELECTION_OWNERS):
+    if not 1 <= len(value) <= len(CLASS_ATTENTION_OWNERS):
         return None
-    if any(type(owner) is not str or owner not in _SELECTION_OWNERS for owner in value):
+    if any(
+        type(owner) is not str or owner not in CLASS_ATTENTION_OWNERS
+        for owner in value
+    ):
         return None
     if len(set(value)) != len(value):
         return None
-    return tuple(owner for owner in _SELECTION_OWNERS if owner in value)
+    return tuple(owner for owner in CLASS_ATTENTION_OWNERS if owner in value)
 
 
 def prepare_selected_attention_scope(

@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from paper_data_suite.attention_artifact_store import (
+    ATTENTION_ARTIFACT_OWNERS,
     managed_attention_artifact_directory,
     retain_attention_artifacts,
 )
@@ -53,3 +54,9 @@ def test_retention_refuses_non_environment(tmp_path: Path) -> None:
             load_release_compatibility_manifest(), ("core",), tmp_path, tmp_path
         )
     assert not managed_attention_artifact_directory(tmp_path).exists()
+
+
+def test_issue22_artifact_retention_is_class_owner_only() -> None:
+    assert ATTENTION_ARTIFACT_OWNERS == frozenset({
+        "core", "scoreform", "quillan", "concord", "meridian", "portia",
+    })

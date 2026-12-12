@@ -91,9 +91,9 @@ def test_only_named_owners_in_fixed_suite_order(
     [
         (),
         ("scoreform", "scoreform"),
-        ("portia",),
+        ("vitrine",),
         ("scoreform", "unknown_private_owner"),
-        ("scoreform", "quillan", "concord", "portia"),
+        ("scoreform", "quillan", "concord", "vitrine"),
         ("ScoreForm",),
         ("scoreform", 42),
         ["scoreform"],
@@ -319,3 +319,14 @@ def test_classes_collection_redirect_refused_before_class_check(
     result = _scope(root, class_id=None)
     assert result.code == "workspace_unavailable"
     assert result.request is None
+
+
+def test_issue22_new_owners_are_selected_in_canonical_order(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root = _workspace(tmp_path, monkeypatch)
+    observed = _scope(root, owners=("portia", "meridian", "scoreform"))
+    assert observed.scope_validated
+    assert observed.requested_owners == ("scoreform", "meridian", "portia")
+    assert observed.request is not None
+    assert observed.request.class_id == "class_a"

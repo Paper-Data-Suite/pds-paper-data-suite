@@ -224,7 +224,7 @@ def test_three_independent_synthetic_core_callbacks_and_six_row_privacy(
     [
         ("1900-1901", CLASS, OWNERS),
         (YEAR, "not_an_existing_class", OWNERS),
-        (YEAR, CLASS, ("portia",)),
+        (YEAR, CLASS, ("vitrine",)),
     ],
 )
 def test_b0_invalid_scope_blocks_test_local_invocation(
