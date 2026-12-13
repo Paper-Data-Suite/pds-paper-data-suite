@@ -13,7 +13,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from paper_data_suite.evergreen_local_registry import APPROVED_COMPONENTS
-from paper_data_suite.module_attention_label_policy import label_for_attention_category
+from paper_data_suite.module_attention_label_policy import (
+    allowed_attention_label,
+    label_for_attention_category,
+)
 from paper_data_suite.module_attention_owner_policy import CLASS_ATTENTION_OWNERS
 from paper_data_suite.module_attention_projection import (
     AttentionItem,
@@ -238,7 +241,80 @@ class DashboardPage:
     _token: object = field(repr=False)
 
 
+def validate_dashboard_observation(observation: DashboardObservation) -> None:
+    """Validate the minimized boundary again before terminal presentation."""
+    try:
+        if (
+            type(observation) is not DashboardObservation
+            or type(observation.scope) is not DashboardScope
+            or type(observation.observed_at) is not datetime
+            or observation.observed_at.tzinfo is not timezone.utc
+            or type(observation.rows) is not tuple
+            or len(observation.rows) != len(_OWNER_ORDER)
+        ):
+            raise ValueError("invalid_dashboard_observation")
+        scope = observation.scope
+        DashboardScope(scope.root, scope.year, scope.class_id, scope.owners)
+        for owner, row in zip(_OWNER_ORDER, observation.rows, strict=True):
+            selected = owner in scope.owners
+            if (
+                type(row) is not DashboardOwnerRow
+                or type(row.owner) is not str
+                or row.owner != owner
+                or type(row.name) is not str
+                or row.name != _OWNER_NAMES[owner]
+                or type(row.selected) is not bool
+                or row.selected != selected
+                or type(row.state) is not str
+                or row.state not in _STATES
+                or type(row.items) is not tuple
+                or len(row.items) > 32
+                or type(row.notice_count) is not int
+                or not 0 <= row.notice_count <= 16
+            ):
+                raise ValueError("invalid_dashboard_observation")
+            if not selected:
+                expected = "deferred" if owner == "vitrine" else "not_evaluated"
+                if row.state != expected:
+                    raise ValueError("invalid_dashboard_observation")
+            elif row.state in {"deferred", "not_evaluated"}:
+                raise ValueError("invalid_dashboard_observation")
+            if (
+                (row.state == "evaluated_items" and not row.items)
+                or (row.state == "evaluated_partial" and row.notice_count == 0)
+                or (row.state != "evaluated_partial" and row.notice_count != 0)
+                or (
+                    row.state not in {"evaluated_items", "evaluated_partial"}
+                    and row.items
+                )
+            ):
+                raise ValueError("invalid_dashboard_observation")
+            ordinals: set[int] = set()
+            for item in row.items:
+                if (
+                    type(item) is not DashboardItem
+                    or type(item.owner) is not str
+                    or item.owner != owner
+                    or type(item.ordinal) is not int
+                    or not 0 <= item.ordinal < len(row.items)
+                    or item.ordinal in ordinals
+                    or not allowed_attention_label(owner, item.label)
+                    or (
+                        item.count is not None
+                        and (
+                            type(item.count) is not int
+                            or not 0 <= item.count <= 1_000_000
+                        )
+                    )
+                ):
+                    raise ValueError("invalid_dashboard_observation")
+                ordinals.add(item.ordinal)
+    except Exception:
+        raise ValueError("invalid_dashboard_observation") from None
+
+
 def start_dashboard_session(observation: DashboardObservation) -> DashboardSession:
+    validate_dashboard_observation(observation)
     return DashboardSession(observation, stale=observation.scope_changed)
 
 

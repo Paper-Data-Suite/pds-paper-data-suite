@@ -1,4 +1,4 @@
-"""Suite #21 MVP: manually initiated, class-scoped Attention Needed view.
+"""Suite #23: manually initiated, class-scoped Attention Needed dashboard.
 
 Teacher Home imports this module ONLY after selection 10. No provider is
 loaded on menu display. A class, owner selection and an explicit "E" input
@@ -24,6 +24,13 @@ from pds_core.workspace import resolve_workspace_root
 from paper_data_suite.attention_artifact_store import (
     managed_attention_artifact_directory,
 )
+from paper_data_suite.module_attention_dashboard import (
+    DashboardObservation,
+    DashboardScope,
+    DashboardSession,
+    start_dashboard_session,
+)
+from paper_data_suite.module_attention_dashboard_view import browse_dashboard
 from paper_data_suite.module_attention_owner_policy import CLASS_ATTENTION_OWNERS
 from paper_data_suite.module_attention_rendering import (
     AttentionDisplay,
@@ -63,11 +70,12 @@ class AttentionContext:
 
 @dataclass(frozen=True, slots=True)
 class AttentionRun:
-    """Bounded status and privacy-redacted six-row display."""
+    """Bounded status, legacy display and optional minimized observation."""
 
     code: str
     display: AttentionDisplay | None = field(default=None, repr=False)
     owner_states: tuple[tuple[str, str], ...] = ()
+    dashboard: DashboardObservation | None = field(default=None, repr=False)
 
 
 ContextReader = Callable[[], AttentionContext | None]
@@ -127,11 +135,13 @@ def _evaluate(
         active_school_year=year,
         class_id=class_id,
         requested_owners=owners,
+        include_dashboard=True,
     )
     return AttentionRun(
         result.code,
         result.display,
         tuple((row.owner, row.code) for row in result.owners),
+        result.dashboard,
     )
 
 
@@ -141,30 +151,35 @@ def _read_selection(source: TextIO, *, maximum: int = 32) -> str | None:
         value = source.readline(maximum + 2)
         if not value:
             return None
-        if len(value) > maximum + 1:
-            return ""
+        if len(value) > maximum + 1 or (
+            len(value) > maximum and not value.endswith("\n")
+        ):
+            # A long fragment must never become a later consent command.
+            return "invalid" if value.endswith("\n") else None
         choice = value.strip().lower()
-        return choice if choice.isascii() else ""
+        return choice if choice.isascii() else "invalid"
     except (OSError, UnicodeError, KeyboardInterrupt, EOFError):
         return None
 
 
 def _safe_context(value: object) -> bool:
-    if not isinstance(value, AttentionContext):
+    if type(value) is not AttentionContext:
         return False
     return (
         isinstance(value.root, Path)
         and value.root.is_absolute()
+        and value.root != Path(value.root.anchor)
+        and ".." not in value.root.parts
         and type(value.year) is str
-        and re.fullmatch(r"\d{4}-\d{4}", value.year) is not None
+        and re.fullmatch(r"[0-9]{4}-[0-9]{4}", value.year) is not None
         and type(value.classes) is tuple
         and 0 < len(value.classes) <= _MAX_CLASSES
-        and len(value.classes) == len(set(value.classes))
         and all(
             type(class_id) is str
             and _CLASS_PATTERN.fullmatch(class_id) is not None
             for class_id in value.classes
         )
+        and len(value.classes) == len(set(value.classes))
     )
 
 
@@ -202,102 +217,82 @@ def _pause_results(input_stream: TextIO, output: TextIO) -> bool:
     return choice is None or choice == "q"
 
 
-def run_manual_attention(
-    *,
-    input_stream: TextIO,
-    output: TextIO,
-    show_header: Callable[[str], None],
-    read_context: ContextReader = _current_context,
-    evaluate: AttentionEvaluator = _evaluate,
-) -> bool:
-    """Return True only if user explicitly asks to quit Teacher Home."""
-    show_header("Attention Needed")
-    output.write(
-        "\nManual class review — nothing is evaluated on entry.\n"
-        "Select a class and module. Confirm only when you want to read\n"
-        "that class's attention status. No module actions will be run.\n\n"
-    )
+def _context_observation(reader: ContextReader) -> AttentionContext | None:
     try:
-        context = read_context()
+        context = reader()
+        return context if _safe_context(context) else None
     except Exception:
-        context = None
-    if not _safe_context(context):
-        output.write(
-            "No usable current Core school year and class list.\n"
-            "Open your workspace and school year in Core first.\n"
-        )
-        return False
-    assert isinstance(context, AttentionContext)
+        return None
 
-    output.write(f"School year: {context.year}\nClass:\n")
-    for index, class_id in enumerate(context.classes, 1):
-        output.write(f" {index}. {class_id}\n")
-    output.write(" B. Cancel\nSelection: ")
-    output.flush()
-    selected = _read_selection(input_stream)
-    if selected is None:
-        return True
-    if selected == "q":
-        return True
-    if selected == "b":
-        return False
-    if (
-        not selected.isdecimal()
-        or not 1 <= int(selected) <= len(context.classes)
-    ):
-        output.write("No class selected; no evaluation started.\n")
-        return False
-    class_id = context.classes[int(selected) - 1]
 
-    show_header("Attention Needed — Select Module")
-    output.write(
-        f"\nClass: {class_id} ({context.year})\n"
-        "\nModule:\n 1. ScoreForm\n 2. Quillan\n 3. Concord\n"
-        " 4. All three (ScoreForm, Quillan, Concord)\n"
-        " 5. Meridian\n 6. Portia\n 7. All five class providers\n"
-        " Vitrine: not available for class-scoped attention.\n"
-        " B. Cancel\nSelection: "
+def _scope_current(scope: DashboardScope, reader: ContextReader) -> bool:
+    current = _context_observation(reader)
+    return (
+        current is not None
+        and current.root == scope.root
+        and current.year == scope.year
+        and scope.class_id in current.classes
     )
-    output.flush()
-    owner_choice = _read_selection(input_stream)
-    if owner_choice is None:
-        return True
-    if owner_choice == "q":
-        return True
-    if owner_choice == "b":
-        return False
-    if owner_choice not in _CHOICES:
-        output.write("No module selected; no evaluation started.\n")
-        return False
-    owners = _CHOICES[owner_choice]
-    labels = ", ".join(_LABELS[_OWNERS.index(owner)] for owner in owners)
 
+
+def _confirm(
+    scope: DashboardScope, *, input_stream: TextIO, output: TextIO,
+    show_header: Callable[[str], None],
+) -> str | None:
+    labels = ", ".join(_LABELS[_OWNERS.index(owner)] for owner in scope.owners)
     show_header("Attention Needed — Confirm")
     output.write(
-        f"\nReview: {context.year} / {class_id} / {labels}\n"
+        f"\nReview: {scope.year} / {scope.class_id} / {labels}\n"
         "This will read the selected classroom's module records.\n"
-        "Type E to evaluate once; Enter or B cancels.\nConfirmation: "
+        "Type E to evaluate once; Enter or B cancels.\n"
+        "M: Teacher Home   Q: Quit Suite\nConfirmation: "
     )
     output.flush()
-    confirmed = _read_selection(input_stream)
-    if confirmed is None:
-        return True
-    if confirmed == "q":
-        return True
-    if confirmed != "e":
-        output.write("Cancelled. No attention evaluation started.\n")
-        return False
+    return _read_selection(input_stream)
 
+
+def _run_evaluation(
+    scope: DashboardScope, *, output: TextIO, evaluate: AttentionEvaluator,
+    read_context: ContextReader,
+) -> AttentionRun:
+    if not _scope_current(scope, read_context):
+        return AttentionRun("scope_refused")
     output.write("\nChecking selected modules...\n")
     output.flush()
     try:
-        result = evaluate(context.root, context.year, class_id, owners)
-        if not isinstance(result, AttentionRun):
-            raise ValueError("invalid attention run")
+        result = evaluate(scope.root, scope.year, scope.class_id, scope.owners)
+        if type(result) is not AttentionRun:
+            return AttentionRun("unavailable")
     except Exception:
-        result = AttentionRun("unavailable")
+        return AttentionRun("unavailable")
+    if not _scope_current(scope, read_context):
+        return AttentionRun("scope_refused")
+    return result
+
+
+def _new_session(
+    run: AttentionRun, scope: DashboardScope,
+) -> DashboardSession | None:
+    try:
+        if (
+            type(run.dashboard) is not DashboardObservation
+            or run.dashboard.scope != scope
+            or run.dashboard.scope_changed
+            or run.code not in {"selected_evaluated", "selected_partial"}
+        ):
+            return None
+        return start_dashboard_session(run.dashboard)
+    except Exception:
+        return None
+
+
+def _legacy_or_unavailable(
+    result: AttentionRun, owners: tuple[str, ...], *,
+    input_stream: TextIO, output: TextIO, show_header: Callable[[str], None],
+) -> bool:
+    """Retain legacy display for existing injected preview callers."""
     show_header("Attention Needed — Results")
-    if result.display is None:
+    if result.display is None or result.dashboard is not None:
         output.write(
             "Attention evaluation unavailable or installation unqualified.\n"
             "Check the official Core and module installation; "
@@ -324,3 +319,99 @@ def run_manual_attention(
             for reason in reasons:
                 output.write(reason + "\n")
     return _pause_results(input_stream, output)
+
+
+def run_manual_attention(
+    *,
+    input_stream: TextIO,
+    output: TextIO,
+    show_header: Callable[[str], None],
+    read_context: ContextReader = _current_context,
+    evaluate: AttentionEvaluator = _evaluate,
+) -> bool:
+    """One explicit selection at a time; True means leave Suite."""
+
+    def confirm(scope: DashboardScope) -> str | None:
+        return _confirm(
+            scope, input_stream=input_stream, output=output, show_header=show_header,
+        )
+
+    def run(scope: DashboardScope) -> AttentionRun:
+        return _run_evaluation(
+            scope, output=output, evaluate=evaluate, read_context=read_context,
+        )
+
+    def refresh(scope: DashboardScope) -> tuple[DashboardSession | None, bool]:
+        result = run(scope)
+        return _new_session(result, scope), result.code == "scope_refused"
+
+    while True:
+        show_header("Attention Needed")
+        output.write(
+            "\nManual class review — nothing is evaluated on entry.\n"
+            "Select a class and module. Confirm only when you want to read\n"
+            "that class's attention status. No module actions will be run.\n\n"
+        )
+        context = _context_observation(read_context)
+        if context is None:
+            output.write(
+                "No usable current Core school year and class list.\n"
+                "Open your workspace and school year in Core first.\n"
+            )
+            return False
+        output.write(f"School year: {context.year}\nClass:\n")
+        for index, class_id in enumerate(context.classes, 1):
+            output.write(f" {index}. {class_id}\n")
+        output.write(" B. Cancel   M. Home   Q. Quit\nSelection: ")
+        output.flush()
+        selected = _read_selection(input_stream)
+        if selected is None or selected == "q":
+            return True
+        if selected in {"", "b", "m"}:
+            return False
+        if not selected.isdecimal() or not 1 <= int(selected) <= len(context.classes):
+            output.write("No class selected; no evaluation started.\n")
+            return False
+        class_id = context.classes[int(selected) - 1]
+        show_header("Attention Needed — Select Module")
+        output.write(
+            f"\nClass: {class_id} ({context.year})\n"
+            "\nModule:\n 1. ScoreForm\n 2. Quillan\n 3. Concord\n"
+            " 4. All three (ScoreForm, Quillan, Concord)\n"
+            " 5. Meridian\n 6. Portia\n 7. All five class providers\n"
+            " Vitrine: not available for class-scoped attention.\n"
+            " B. Cancel   M. Home   Q. Quit\nSelection: "
+        )
+        output.flush()
+        owner_choice = _read_selection(input_stream)
+        if owner_choice is None or owner_choice == "q":
+            return True
+        if owner_choice in {"", "b", "m"}:
+            return False
+        if owner_choice not in _CHOICES:
+            output.write("No module selected; no evaluation started.\n")
+            return False
+        owners = _CHOICES[owner_choice]
+        scope = DashboardScope(context.root, context.year, class_id, owners)
+        confirmed = confirm(scope)
+        if confirmed is None or confirmed == "q":
+            return True
+        if confirmed != "e":
+            output.write("Cancelled. No attention evaluation started.\n")
+            return False
+        result = run(scope)
+        session = _new_session(result, scope)
+        if session is None:
+            return _legacy_or_unavailable(
+                result, owners, input_stream=input_stream,
+                output=output, show_header=show_header,
+            )
+        destination = browse_dashboard(
+            session, read_choice=lambda: _read_selection(input_stream),
+            output=output, show_header=show_header,
+            scope_current=lambda scope: _scope_current(scope, read_context),
+            confirm=confirm, refresh=refresh,
+        )
+        if destination == "select":
+            continue
+        return destination == "quit"
