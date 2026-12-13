@@ -158,6 +158,7 @@ def _run(
     root: Path,
     *,
     teacher_confirmed: bool = True,
+    include_dashboard: bool = False,
     owners: tuple[str, ...] = OWNERS,
     custody: Callable[[Path, str], InstalledCustody] = _custody,
     diagnose: Callable[[str, str], ProviderDiagnosticResult] = _diag,
@@ -165,6 +166,7 @@ def _run(
 ) -> SelectedAttentionOutcome:
     return evaluate_explicit_selected_attention(
         teacher_confirmed=teacher_confirmed,
+        include_dashboard=include_dashboard,
         wheelhouse=root.parent / "not_used_with_injected_custody",
         workspace_root=root,
         active_school_year=YEAR,
@@ -589,3 +591,32 @@ def test_issue22_selected_failure_is_not_unselected(
     assert rows["vitrine"].state == "not_evaluated"
     assert rows["scoreform"].state == "not_evaluated"
     assert result.display.evaluated_modules == 1
+
+
+def test_dashboard_opt_in_preserves_legacy_and_minimizes_data(
+    synthetic_root: Path,
+) -> None:
+    legacy = _run(synthetic_root, owners=("scoreform",))
+    assert legacy.dashboard is None
+    calls: list[str] = []
+
+    def diagnose(owner: str, distribution: str) -> ProviderDiagnosticResult:
+        calls.append(owner)
+        return _diag(owner, distribution)
+
+    result = _run(
+        synthetic_root, owners=("scoreform",), include_dashboard=True,
+        diagnose=diagnose,
+    )
+    assert result.display == legacy.display
+    assert calls == ["scoreform"]
+    assert result.dashboard is not None
+    assert result.dashboard.evaluated_count == 1
+    assert result.dashboard.selected_count == 1
+    assert result.dashboard.rows[0].items[0].label == GENERIC_ATTENTION_LABEL
+    assert "unreviewed_private_category" not in repr(result.dashboard)
+    assert "never_execute" not in repr(result.dashboard)
+    assert PRIVATE not in repr(result.dashboard)
+    assert _run(
+        synthetic_root, teacher_confirmed=False, include_dashboard=True,
+    ).dashboard is None

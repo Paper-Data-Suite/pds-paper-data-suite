@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from datetime import datetime, timezone
 from importlib import import_module
 from pathlib import Path
 from typing import Literal, cast
@@ -27,6 +28,11 @@ from pds_core.module_operations import (
 from pds_core.provider_diagnostics import ProviderDiagnosticResult
 
 from paper_data_suite.evergreen_local_registry import APPROVED_COMPONENTS
+from paper_data_suite.module_attention_dashboard import (
+    DashboardObservation,
+    DashboardScope,
+    build_dashboard_observation,
+)
 from paper_data_suite.module_attention_installed_custody import (
     InstalledCustody,
     inspect_installed_owner,
@@ -86,11 +92,12 @@ class OwnerOutcome:
 
 @dataclass(frozen=True, slots=True)
 class SelectedAttentionOutcome:
-    """Safe display only; excludes raw request, profiles and Core reports."""
+    """Safe legacy display and optional minimized dashboard observation."""
 
     code: OutcomeCode
     owners: tuple[OwnerOutcome, ...] = ()
     display: AttentionDisplay | None = field(default=None, repr=False)
+    dashboard: DashboardObservation | None = field(default=None, repr=False)
 
     @property
     def fully_evaluated(self) -> bool:
@@ -231,6 +238,7 @@ def evaluate_explicit_selected_attention(
     active_school_year: str,
     class_id: str | None,
     requested_owners: tuple[str, ...],
+    include_dashboard: bool = False,
     scope_reader: ScopeReader = prepare_selected_attention_scope,
     custody_reader: CustodyReader = inspect_installed_owner,
     diagnose: DiagnosticReader = _public_exact_diagnosis,
@@ -244,6 +252,8 @@ def evaluate_explicit_selected_attention(
     """
     if teacher_confirmed is not True:
         return SelectedAttentionOutcome("approval_required")
+    if type(include_dashboard) is not bool:
+        return SelectedAttentionOutcome("scope_refused")
     # School-wide/classless execution requires separate privacy acceptance.
     if type(class_id) is not str or not class_id:
         return SelectedAttentionOutcome("scope_refused")
@@ -394,7 +404,30 @@ def evaluate_explicit_selected_attention(
             "metadata_unavailable", tuple(owner_states)
         )
     complete = all(row.code == "evaluated" for row in owner_states)
+    dashboard = None
+    if include_dashboard:
+        # A final read-only scope check is specific to the opt-in dashboard.
+        # Never attach a session to a stale or unverifiable context.
+        final_scope = _fresh_scope(
+            workspace_root, active_school_year, class_id,
+            requested_owners, scope_reader,
+        )
+        if final_scope is None or any(
+            row.code == "scope_changed" for row in owner_states
+        ):
+            return SelectedAttentionOutcome("scope_refused", tuple(owner_states))
+        try:
+            dashboard = build_dashboard_observation(
+                scope=DashboardScope(
+                    workspace_root, active_school_year, class_id, requested_owners,
+                ),
+                projection=projection,
+                owner_states=tuple((row.owner, row.code) for row in owner_states),
+                observed_at=datetime.now(timezone.utc),
+            )
+        except Exception:
+            return SelectedAttentionOutcome("metadata_unavailable", tuple(owner_states))
     return SelectedAttentionOutcome(
         "selected_evaluated" if complete else "selected_partial",
-        tuple(owner_states), display,
+        tuple(owner_states), display, dashboard,
     )

@@ -1,0 +1,317 @@
+"""Issue #23 B1: bounded, ephemeral, privacy-minimized dashboard model.
+
+Pure projection and browsing only. No provider calls, filesystem reads,
+launches, Notes writes or durable state. A page selection is not authority
+to execute anything; the UI must revalidate scope and launcher at action time.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field, replace
+from datetime import datetime, timezone
+from pathlib import Path
+
+from paper_data_suite.evergreen_local_registry import APPROVED_COMPONENTS
+from paper_data_suite.module_attention_label_policy import (
+    label_for_attention_category,
+)
+from paper_data_suite.module_attention_owner_policy import CLASS_ATTENTION_OWNERS
+from paper_data_suite.module_attention_projection import AttentionProjection
+from paper_data_suite.module_attention_rendering import _validate_projection
+
+_OWNER_NAMES = {
+    component.component_id: component.display_name
+    for component in APPROVED_COMPONENTS if component.launchable
+}
+_OWNER_ORDER = tuple(_OWNER_NAMES)
+_FULL = frozenset({"evaluated_empty", "evaluated_items"})
+_FAILURES = frozenset({
+    "metadata_unqualified", "custody_unqualified", "diagnosis_unqualified",
+    "capability_absent", "scope_changed", "provider_failed", "result_invalid",
+    "evaluation_unavailable",
+})
+_OUTCOMES = _FAILURES | {"evaluated", "evaluated_partial"}
+_STATES = _FAILURES | _FULL | {"evaluated_partial", "not_evaluated", "deferred"}
+PAGE_SIZE = 5
+
+
+@dataclass(frozen=True, slots=True)
+class DashboardScope:
+    """Inert exact context; no path resolution or fallback in this model."""
+
+    root: Path = field(repr=False)
+    year: str
+    class_id: str = field(repr=False)
+    owners: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        if (
+            not isinstance(self.root, Path)
+            or not self.root.is_absolute()
+            or self.root == Path(self.root.anchor)
+            or ".." in self.root.parts
+            or type(self.year) is not str
+            or re.fullmatch(r"[0-9]{4}-[0-9]{4}", self.year) is None
+            or type(self.class_id) is not str
+            or re.fullmatch(r"[A-Za-z0-9_-]{1,64}", self.class_id) is None
+            or type(self.owners) is not tuple
+            or not self.owners
+            or any(type(owner) is not str for owner in self.owners)
+            or self.owners != tuple(
+                owner for owner in CLASS_ATTENTION_OWNERS if owner in self.owners
+            )
+        ):
+            raise ValueError("invalid_dashboard_scope")
+
+
+@dataclass(frozen=True, slots=True)
+class DashboardItem:
+    """One reviewed display row; no raw provider code, action or work ref."""
+
+    owner: str
+    ordinal: int
+    label: str
+    count: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class DashboardOwnerRow:
+    owner: str
+    name: str
+    selected: bool
+    state: str
+    items: tuple[DashboardItem, ...]
+    notice_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class DashboardObservation:
+    """Create through build_dashboard_observation, not from provider payloads."""
+
+    scope: DashboardScope = field(repr=False)
+    observed_at: datetime
+    rows: tuple[DashboardOwnerRow, ...]
+
+    @property
+    def evaluated_count(self) -> int:
+        return sum(row.selected and row.state in _FULL for row in self.rows)
+
+    @property
+    def selected_count(self) -> int:
+        return len(self.scope.owners)
+
+    @property
+    def supported_count(self) -> int:
+        return len(CLASS_ATTENTION_OWNERS)
+
+    @property
+    def overall_count(self) -> int:
+        return len(_OWNER_ORDER)
+
+    @property
+    def scope_changed(self) -> bool:
+        return any(row.state == "scope_changed" for row in self.rows)
+
+
+def build_dashboard_observation(
+    *,
+    scope: DashboardScope,
+    projection: AttentionProjection,
+    owner_states: tuple[tuple[str, str], ...],
+    observed_at: datetime,
+) -> DashboardObservation:
+    """Revalidate the projection; keep only reviewed labels and safe counts.
+
+    Selected-owner outcomes, not renderer filter flags, determine admission.
+    A failed selected owner is not an unselected owner. A contradictory
+    evaluated outcome fails closed for that owner, preserving valid siblings.
+    """
+    try:
+        if (
+            type(scope) is not DashboardScope
+            or type(observed_at) is not datetime
+            or observed_at.tzinfo is not timezone.utc
+            or type(owner_states) is not tuple
+            or len(owner_states) != len(scope.owners)
+        ):
+            raise ValueError("invalid_dashboard_observation")
+        _validate_projection(projection)
+        if projection.requested_class_id != scope.class_id:
+            raise ValueError("invalid_dashboard_observation")
+        states: dict[str, str] = {}
+        for owner, pair in zip(scope.owners, owner_states, strict=True):
+            if (
+                type(pair) is not tuple
+                or len(pair) != 2
+                or type(pair[0]) is not str
+                or pair[0] != owner
+                or type(pair[1]) is not str
+                or pair[1] not in _OUTCOMES
+            ):
+                raise ValueError("invalid_dashboard_observation")
+            states[owner] = pair[1]
+        rows: list[DashboardOwnerRow] = []
+        for row in projection.modules:
+            owner = row.module_id
+            selected = owner in states
+            items: tuple[DashboardItem, ...] = ()
+            notices = 0
+            if not selected:
+                # An unrequested owner cannot acquire dashboard evidence.
+                if (
+                    row.items or row.notice_count
+                    or row.state in _FULL | {"evaluated_partial"}
+                ):
+                    raise ValueError("invalid_dashboard_observation")
+                state = "deferred" if owner == "vitrine" else "not_evaluated"
+            else:
+                outcome = states[owner]
+                if (
+                    (outcome == "evaluated" and row.state in _FULL)
+                    or (
+                        outcome == "evaluated_partial"
+                        and row.state == "evaluated_partial"
+                    )
+                ):
+                    state = row.state
+                    notices = row.notice_count
+                    ordered = sorted(
+                        enumerate(row.items),
+                        key=lambda pair: (
+                            pair[1].class_id or "", pair[1].code, pair[0],
+                        ),
+                    )
+                    items = tuple(
+                        DashboardItem(
+                            owner, index,
+                            label_for_attention_category(owner, item.code),
+                            item.count,
+                        )
+                        for index, item in ordered
+                    )
+                else:
+                    state = outcome if outcome in _FAILURES else "result_invalid"
+            rows.append(DashboardOwnerRow(
+                owner, _OWNER_NAMES[owner], selected, state, items, notices,
+            ))
+        return DashboardObservation(scope, observed_at, tuple(rows))
+    except Exception:
+        raise ValueError("invalid_dashboard_observation") from None
+
+
+@dataclass(frozen=True, slots=True)
+class DashboardSession:
+    """Immutable view state; use the transition helpers to change it."""
+
+    observation: DashboardObservation = field(repr=False)
+    owner_filter: str | None = None
+    category_filter: str | None = None
+    state_filter: str | None = None
+    page_index: int = 0
+    stale: bool = False
+    _token: object = field(default_factory=object, repr=False, compare=False)
+
+
+@dataclass(frozen=True, slots=True)
+class DashboardPage:
+    items: tuple[DashboardItem, ...]
+    matching_count: int
+    page_index: int
+    page_count: int
+    first: int
+    last: int
+    _token: object = field(repr=False)
+
+
+def start_dashboard_session(observation: DashboardObservation) -> DashboardSession:
+    return DashboardSession(observation, stale=observation.scope_changed)
+
+
+def _matching(session: DashboardSession) -> tuple[DashboardItem, ...]:
+    return tuple(
+        item
+        for row in session.observation.rows
+        if (session.owner_filter is None or row.owner == session.owner_filter)
+        and (session.state_filter is None or row.state == session.state_filter)
+        for item in row.items
+        if session.category_filter is None or item.label == session.category_filter
+    )
+
+
+def dashboard_page(session: DashboardSession) -> DashboardPage:
+    """At most PAGE_SIZE items, stable ordering, no hidden terminal tail."""
+    matched = _matching(session)
+    page_count = max(1, (len(matched) + PAGE_SIZE - 1) // PAGE_SIZE)
+    if type(session.page_index) is not int or not 0 <= session.page_index < page_count:
+        raise ValueError("invalid_dashboard_page")
+    start = session.page_index * PAGE_SIZE
+    items = matched[start:start + PAGE_SIZE]
+    return DashboardPage(
+        items, len(matched), session.page_index, page_count,
+        start + 1 if items else 0, start + len(items), session._token,
+    )
+
+
+def dashboard_categories(session: DashboardSession) -> tuple[str, ...]:
+    """Only observed reviewed labels (including generic), never raw codes."""
+    return tuple(dict.fromkeys(
+        item.label for row in session.observation.rows for item in row.items
+    ))
+
+
+def filter_dashboard(
+    session: DashboardSession,
+    *,
+    owner: str | None = None,
+    category: str | None = None,
+    state: str | None = None,
+) -> DashboardSession:
+    """Replace filters; reset page and selection token, no reevaluation."""
+    if (
+        (owner is not None and (type(owner) is not str or owner not in _OWNER_NAMES))
+        or (
+            category is not None
+            and (
+                type(category) is not str
+                or category not in dashboard_categories(session)
+            )
+        )
+        or (state is not None and (type(state) is not str or state not in _STATES))
+    ):
+        raise ValueError("invalid_dashboard_filter")
+    return replace(
+        session, owner_filter=owner, category_filter=category,
+        state_filter=state, page_index=0, _token=object(),
+    )
+
+
+def move_dashboard_page(session: DashboardSession, page_index: int) -> DashboardSession:
+    """Reject invalid indexes instead of clamping to an unintended item."""
+    if (
+        type(page_index) is not int
+        or not 0 <= page_index < dashboard_page(session).page_count
+    ):
+        raise ValueError("invalid_dashboard_page")
+    return replace(session, page_index=page_index, _token=object())
+
+
+def mark_dashboard_stale(session: DashboardSession) -> DashboardSession:
+    """Keep old information inspectable, but invalidate all selections."""
+    return replace(session, stale=True, _token=object())
+
+
+def resolve_dashboard_item(
+    session: DashboardSession, page: DashboardPage, position: int,
+) -> DashboardItem | None:
+    """One-based visible selection, never a launch authorization."""
+    if (
+        session.stale
+        or type(page) is not DashboardPage
+        or page._token is not session._token
+        or page != dashboard_page(session)
+        or type(position) is not int
+        or not 1 <= position <= len(page.items)
+    ):
+        return None
+    return page.items[position - 1]
