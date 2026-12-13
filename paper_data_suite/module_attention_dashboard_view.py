@@ -49,6 +49,7 @@ ShowHeader = Callable[[str], None]
 # Scope refusal is distinct from a same-scope evaluation failure.
 Refresh = Callable[[DashboardScope], tuple[DashboardSession | None, bool]]
 OpenOwner = Callable[[DashboardScope, str], bool]
+NotesChoice = Callable[[str], str | None]
 _FILTER_PAGE_SIZE = 5
 
 
@@ -129,9 +130,8 @@ def _write_dashboard(
     output.write(
         "\n1–5: Item detail   N/P: Next/Previous page\n"
         "F: Filter   C: Clear filters   R: Refresh   S: New selection\n"
-        "Enter / B / M: Teacher Home   Q: Quit Suite\nSelection: "
+        "Enter / B / M: Teacher Home   Q: Quit Suite\n"
     )
-    output.flush()
 
 
 def _choose_filter_value(
@@ -298,6 +298,9 @@ def browse_dashboard(
     show_header: ShowHeader, scope_current: Callable[[DashboardScope], bool],
     confirm: Callable[[DashboardScope], str | None], refresh: Refresh,
     open_owner: OpenOwner | None = None,
+    notes_hint: Callable[[], None] | None = None,
+    notes_choice: NotesChoice | None = None,
+    read_raw_choice: ReadChoice | None = None,
 ) -> Navigation:
     scope = session.observation.scope
     while True:
@@ -307,8 +310,37 @@ def browse_dashboard(
         show_header("Attention Needed — Results")
         page = dashboard_page(session)
         _write_dashboard(session, page, output)
-        choice = read_choice()
-        if choice is None or choice == "q":
+        # Only this explicitly advertised overview menu admits Notes.
+        # Filter/detail, consent and result-pause readers are unchanged.
+        if notes_hint is not None and notes_choice is not None:
+            notes_hint()
+        output.write("Selection: ")
+        output.flush()
+        raw = read_raw_choice() if read_raw_choice is not None else read_choice()
+        if raw is None:
+            return "quit"
+        choice = raw.strip().lower()
+        if choice in {"t", ":notes"} and notes_choice is not None:
+            if not scope_current(scope):
+                output.write(
+                    "Classroom context changed. Prior observation discarded.\n"
+                )
+                return "home"
+            destination = notes_choice(raw)
+            if destination == "quit":
+                return "quit"
+            if destination == "home":
+                return "home"
+            if destination == "back":
+                if not scope_current(scope):
+                    output.write(
+                        "Classroom context changed. Prior observation discarded.\n"
+                    )
+                    return "home"
+                # Core owns Notes durability; keep the exact view, not a
+                # replayed evaluation or a Notes-derived attention mutation.
+                continue
+        if choice == "q":
             return "quit"
         if choice in {"", "b", "m"}:
             return "home"

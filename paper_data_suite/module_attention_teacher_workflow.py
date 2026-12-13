@@ -150,7 +150,9 @@ def _evaluate(
     )
 
 
-def _read_selection(source: TextIO, *, maximum: int = 32) -> str | None:
+def _read_selection(
+    source: TextIO, *, maximum: int = 32, raw: bool = False,
+) -> str | None:
     """Bounded command input; never echo unsafe teacher-entered strings."""
     try:
         value = source.readline(maximum + 2)
@@ -162,7 +164,9 @@ def _read_selection(source: TextIO, *, maximum: int = 32) -> str | None:
             # A long fragment must never become a later consent command.
             return "invalid" if value.endswith("\n") else None
         choice = value.strip().lower()
-        return choice if choice.isascii() else "invalid"
+        if not choice.isascii():
+            return "invalid"
+        return value if raw else choice
     except (OSError, UnicodeError, KeyboardInterrupt, EOFError):
         return None
 
@@ -339,8 +343,17 @@ def run_manual_attention(
     evaluate: AttentionEvaluator = _evaluate,
     owner_launch: OwnerLaunch | None = None,
     custody_reader: CustodyReader = inspect_installed_owner,
+    notes_hint: Callable[[], None] | None = None,
+    notes_choice: Callable[[str], str | None] | None = None,
 ) -> bool:
     """One explicit selection at a time; True means leave Suite."""
+    try:
+        interactive = bool(input_stream.isatty()) and bool(output.isatty())
+    except (AttributeError, OSError, ValueError):
+        interactive = False
+    if not interactive or notes_hint is None or notes_choice is None:
+        notes_hint = None
+        notes_choice = None
 
     def confirm(scope: DashboardScope) -> str | None:
         return _confirm(
@@ -454,6 +467,8 @@ def run_manual_attention(
             scope_current=lambda scope: _scope_current(scope, read_context),
             confirm=confirm, refresh=refresh,
             open_owner=open_owner if owner_launch is not None else None,
+            notes_hint=notes_hint, notes_choice=notes_choice,
+            read_raw_choice=lambda: _read_selection(input_stream, raw=True),
         )
         if destination == "select":
             continue

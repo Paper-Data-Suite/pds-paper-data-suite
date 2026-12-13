@@ -292,7 +292,7 @@ class _NotesAccess:
             self.notice = ""
 
     def shortcut(self, raw: str) -> str | None:
-        """Only called at the four audited Suite-owned choice prompts."""
+        """Only called at explicitly audited Suite-owned choice prompts."""
         if not self.interactive() or raw.strip().casefold() != ":notes":
             return None
         # Exact unavailable requests receive an explanation, not a menu call.
@@ -696,6 +696,31 @@ def run_teacher_home(
         input_stream=input_stream, output=output, observe=observe_notes,
         refresh=refresh_notes_context,
     )
+    def attention_notes_hint() -> None:
+        current = observe_notes()
+        output.write(
+            "My Tasks — teacher-authored priorities, separate from module warnings.\n"
+        )
+        if current.available:
+            output.write("T: My Tasks (Core Notes & Tasks; workspace-wide)\n")
+        else:
+            output.write("T: My Tasks — unavailable (run pds doctor).\n")
+        notes_access.show_prompt_hint(current)
+
+    def attention_notes_choice(raw: str) -> str | None:
+        if not notes_access.interactive():
+            return None
+        if raw.strip().casefold() == "t":
+            current = observe_notes()
+            if current.interface is None:
+                notes_access.notice = (
+                    "My Tasks unavailable. No note was opened or saved. "
+                    "Run pds doctor to inspect the installed environment."
+                )
+                return "back"
+            return notes_access.visit(current)
+        return notes_access.shortcut(raw)
+
     while True:
         inventory = observe_inventory()
         applications = build_home_applications(inventory)
@@ -744,7 +769,7 @@ def run_teacher_home(
                     "Choose 8 for workspace-native Notes & Tasks when available.",
                     "Personal Tasks are separate from Attention Needed.",
                     "When advertised, :notes opens Notes from this menu, Home, "
-                    "Recent Applications or Help & Diagnostics.",
+                    "Recent Applications, Help & Diagnostics or the attention\n                    " "overview.",
                     "Shortcuts do not apply to data entry or result pauses.",
                     "B returns from a Suite view; M redraws home; Q quits Suite.",
                     "Disabled options do not imply empty or evaluated records.",
@@ -788,8 +813,10 @@ def run_teacher_home(
                 output=output,
                 show_header=lambda title: header.print(title, output=output),
                 owner_launch=open_attention_owner if attention_launch else None,
+                notes_hint=attention_notes_hint,
+                notes_choice=attention_notes_choice,
             ):
-                return 0
+                return 1 if notes_access.terminal_failed else 0
             continue
         if choice == "7":
             # Recheck on selection, not merely the earlier Home observation.
