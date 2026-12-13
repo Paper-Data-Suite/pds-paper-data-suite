@@ -681,3 +681,204 @@ def test_action_time_shortcut_loss_does_not_invoke(
     assert code == 0
     assert parsed == []
     assert "Notes shortcut unavailable. Capability changed." in output
+
+
+def _drive_dashboard_notes(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, choices: str, *,
+    exit_kind: Exit = Exit.BACK, durability: Durability = Durability.NO_CHANGE,
+    change_context: bool = False, terminal: bool = True,
+    unavailable: bool = False, parser_refuses: bool = False,
+) -> tuple[int, str, list[str], list[str], list[str]]:
+    """Exercise actual Home -> dashboard -> existing _NotesAccess boundary."""
+    from dataclasses import replace
+    from datetime import datetime, timezone
+
+    from paper_data_suite import module_attention_teacher_workflow as workflow
+    from paper_data_suite import teacher_home
+    from paper_data_suite.evergreen_local_registry import APPROVED_COMPONENTS
+    from paper_data_suite.module_attention_dashboard import (
+        DashboardScope,
+        build_dashboard_observation,
+    )
+    from paper_data_suite.module_attention_projection import (
+        AttentionItem,
+        AttentionModuleRow,
+        AttentionProjection,
+    )
+
+    context = workflow.AttentionContext(
+        tmp_path.resolve(), "2026-2027", ("fictional_class",),
+    )
+    current = [context]
+    evaluations: list[str] = []
+    visits: list[str] = []
+    parsed: list[str] = []
+
+    def evaluate(
+        root: Path, year: str, class_id: str, owners: tuple[str, ...],
+    ) -> workflow.AttentionRun:
+        evaluations.append(class_id)
+        rows = tuple(
+            AttentionModuleRow(
+                component.component_id, component.display_name,
+                "evaluated_items" if component.component_id == "portia"
+                else "not_evaluated", "declared_unvalidated", "valid",
+                items=tuple(
+                    AttentionItem("portia", 1, code, class_id, None, None)
+                    for code in (
+                        "portia_follow_up_due", "portia_follow_up_overdue",
+                        "portia_review_incomplete", "portia_recovery_required",
+                        "portia_support_process_dependency_attention",
+                        "portia_support_process_review_overdue",
+                    )
+                ) if component.component_id == "portia" else (),
+            )
+            for component in APPROVED_COMPONENTS if component.launchable
+        )
+        observation = build_dashboard_observation(
+            scope=DashboardScope(root, year, class_id, owners),
+            projection=AttentionProjection(rows, "partial", 1, 0, class_id),
+            owner_states=(("portia", "evaluated"),),
+            observed_at=datetime(2026, 12, 13, tzinfo=timezone.utc),
+        )
+        return workflow.AttentionRun("selected_evaluated", dashboard=observation)
+
+    def invoke(request: Request, **kwargs: object) -> Result:
+        visits.append(request.return_token)
+        if change_context:
+            current[0] = replace(context, year="2027-2028")
+        return Result(request.return_token, exit_kind, durability)
+
+    def observe(**kwargs: object) -> NotesMenuObservation:
+        if unavailable:
+            return NotesMenuObservation(None, "Synthetic Notes unavailable.")
+        if parser_refuses:
+            def refuse(value: str, **kwargs: object) -> None:
+                parsed.append(value)
+                return None
+
+            return NotesMenuObservation(
+                NotesMenuInterface(
+                    _interface_context(), invoke,
+                    SimpleNamespace(
+                        PromptKind=Prompt, SharedTeacherCommand=Command,
+                        parse_shared_teacher_command=refuse,
+                    ),
+                ), "",
+            )
+        return _shortcut_observation(invoke, parsed)
+
+    original = workflow.run_manual_attention
+
+    def dashboard(**kwargs: object) -> bool:
+        return original(  # type: ignore[arg-type]
+            **kwargs, read_context=lambda: current[0], evaluate=evaluate,
+        )
+
+    monkeypatch.setattr(workflow, "run_manual_attention", dashboard)
+    monkeypatch.setattr(teacher_home, "observe_notes_menu", observe)
+    code, output = _drive_shortcuts(choices, terminal=terminal)
+    return code, output, evaluations, visits, parsed
+
+
+@pytest.mark.parametrize("entry", ["t", "  :NoTeS  "])
+def test_dashboard_notes_preserve_filtered_second_page_and_counts(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, entry: str,
+) -> None:
+    code, text, evaluations, visits, parsed = _drive_dashboard_notes(
+        monkeypatch, tmp_path,
+        "10\n1\n6\ne\nf\n1\nn\n1\nn\n" + entry + "\nb\n\nq\n",
+        durability=Durability.COMMITTED,
+    )
+    assert code == 0
+    assert evaluations == ["fictional_class"]
+    assert len(visits) == 1
+    assert parsed == ([entry + "\n"] if entry != "t" else [])
+    assert text.count("Page 2/2 — showing 6–6 of 6 matching rows.") == 2
+    assert text.count("Filters: owner: Portia") == 3
+    assert text.count("Support Process reviews overdue (owner count: 1)") == 2
+    assert "Durability: committed" in text
+    assert "REFRESH REQUIRED" not in text
+    assert "My Tasks — teacher-authored priorities" in text
+    assert visits[0] not in text
+
+
+@pytest.mark.parametrize("exit_kind", [Exit.MAIN_MENU, Exit.QUIT])
+def test_dashboard_notes_honor_core_destination(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, exit_kind: Exit,
+) -> None:
+    _, text, evaluations, visits, _ = _drive_dashboard_notes(
+        monkeypatch, tmp_path, "10\n1\n6\ne\nt\nq\n", exit_kind=exit_kind,
+    )
+    assert evaluations == ["fictional_class"]
+    assert len(visits) == 1
+    assert text.count("Attention Needed — Results") == 1
+    assert text.count("Paper Data Suite\nTeacher Home\n") == (
+        2 if exit_kind is Exit.MAIN_MENU else 1
+    )
+
+
+def test_dashboard_notes_changed_year_discards_observation(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    _, text, evaluations, visits, _ = _drive_dashboard_notes(
+        monkeypatch, tmp_path, "10\n1\n6\ne\nt\nq\n", change_context=True,
+    )
+    assert evaluations == ["fictional_class"]
+    assert len(visits) == 1
+    assert "Classroom context changed. Prior observation discarded." in text
+    assert text.count("Attention Needed — Results") == 1
+
+
+@pytest.mark.parametrize("choices", [
+    "10\n1\n6\n:notes\nq\n",
+    "10\n1\n6\ne\nr\n:notes\n\nq\n",
+    "10\n1\n6\ne\n1\n:notes\nb\n\nq\n",
+    "10\n1\n6\ne\nf\n:notes\n\nq\n",
+])
+def test_dashboard_nonadmitted_prompts_never_parse_notes(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, choices: str,
+) -> None:
+    _, _, _, visits, parsed = _drive_dashboard_notes(
+        monkeypatch, tmp_path, choices,
+    )
+    assert visits == parsed == []
+
+
+@pytest.mark.parametrize("entry", ["t", ":notes"])
+def test_dashboard_redirected_input_does_not_open_notes(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, entry: str,
+) -> None:
+    _, text, _, visits, parsed = _drive_dashboard_notes(
+        monkeypatch, tmp_path, "10\n1\n6\ne\n" + entry + "\n\nq\n",
+        terminal=False,
+    )
+    assert visits == parsed == []
+    assert "My Tasks — teacher-authored priorities" not in text
+
+
+@pytest.mark.parametrize("entry", ["t", ":notes"])
+def test_dashboard_unavailable_notes_preserves_observation(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, entry: str,
+) -> None:
+    _, text, evaluations, visits, parsed = _drive_dashboard_notes(
+        monkeypatch, tmp_path, "10\n1\n6\ne\n" + entry + "\n\nq\n",
+        unavailable=True,
+    )
+    assert evaluations == ["fictional_class"]
+    assert visits == parsed == []
+    assert "unavailable" in text
+    assert text.count("Attention Needed — Results") == 2
+
+
+def test_dashboard_core_parser_refusal_never_visits(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    _, text, evaluations, visits, parsed = _drive_dashboard_notes(
+        monkeypatch, tmp_path, "10\n1\n6\ne\n:notes\n\nq\n",
+        parser_refuses=True,
+    )
+    assert evaluations == ["fictional_class"]
+    assert visits == []
+    assert parsed == [":notes\n"]
+    assert "Core command recognition failed" in text

@@ -769,7 +769,8 @@ def run_teacher_home(
                     "Choose 8 for workspace-native Notes & Tasks when available.",
                     "Personal Tasks are separate from Attention Needed.",
                     "When advertised, :notes opens Notes from this menu, Home, "
-                    "Recent Applications, Help & Diagnostics or the attention\n                    " "overview.",
+                    "Recent Applications, Help & Diagnostics or the attention "
+                    "overview.",
                     "Shortcuts do not apply to data entry or result pauses.",
                     "B returns from a Suite view; M redraws home; Q quits Suite.",
                     "Disabled options do not imply empty or evaluated records.",
