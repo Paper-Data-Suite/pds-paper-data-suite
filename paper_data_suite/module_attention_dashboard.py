@@ -13,11 +13,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from paper_data_suite.evergreen_local_registry import APPROVED_COMPONENTS
-from paper_data_suite.module_attention_label_policy import (
-    label_for_attention_category,
-)
+from paper_data_suite.module_attention_label_policy import label_for_attention_category
 from paper_data_suite.module_attention_owner_policy import CLASS_ATTENTION_OWNERS
-from paper_data_suite.module_attention_projection import AttentionProjection
+from paper_data_suite.module_attention_projection import (
+    AttentionItem,
+    AttentionModuleRow,
+    AttentionProjection,
+)
 from paper_data_suite.module_attention_rendering import _validate_projection
 
 _OWNER_NAMES = {
@@ -130,6 +132,7 @@ def build_dashboard_observation(
     try:
         if (
             type(scope) is not DashboardScope
+            or type(projection) is not AttentionProjection
             or type(observed_at) is not datetime
             or observed_at.tzinfo is not timezone.utc
             or type(owner_states) is not tuple
@@ -152,8 +155,16 @@ def build_dashboard_observation(
                 raise ValueError("invalid_dashboard_observation")
             states[owner] = pair[1]
         rows: list[DashboardOwnerRow] = []
-        for row in projection.modules:
-            owner = row.module_id
+        for owner, row in zip(_OWNER_ORDER, projection.modules, strict=True):
+            # Reuse only the canonical owner and genuine primitive values.
+            # A hostile str subclass must not survive into a safe repr.
+            if (
+                type(row) is not AttentionModuleRow
+                or type(row.module_id) is not str
+                or type(row.state) is not str
+                or any(type(item) is not AttentionItem for item in row.items)
+            ):
+                raise ValueError("invalid_dashboard_observation")
             selected = owner in states
             items: tuple[DashboardItem, ...] = ()
             notices = 0
@@ -168,7 +179,10 @@ def build_dashboard_observation(
             else:
                 outcome = states[owner]
                 if (
-                    (outcome == "evaluated" and row.state in _FULL)
+                    (
+                        outcome == "evaluated" and row.state in _FULL
+                        and row.notice_count == 0
+                    )
                     or (
                         outcome == "evaluated_partial"
                         and row.state == "evaluated_partial"

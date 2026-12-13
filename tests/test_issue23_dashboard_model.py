@@ -8,6 +8,7 @@ import pytest
 
 from paper_data_suite.evergreen_local_registry import APPROVED_COMPONENTS
 from paper_data_suite.module_attention_dashboard import (
+    DashboardObservation,
     DashboardScope,
     build_dashboard_observation,
     dashboard_categories,
@@ -76,7 +77,9 @@ _STATES = (
 )
 
 
-def _observe(tmp_path: Path, projection: AttentionProjection | None = None):
+def _observe(
+    tmp_path: Path, projection: AttentionProjection | None = None,
+) -> DashboardObservation:
     return build_dashboard_observation(
         scope=_scope(tmp_path),
         projection=projection if projection is not None else _projection(),
@@ -215,3 +218,34 @@ def test_projection_disagreement_is_not_clearance(tmp_path: Path) -> None:
     assert observation.rows[0].items == ()
     assert observation.evaluated_count == 1
     assert observation.rows[1].items
+
+
+def test_hostile_primitive_subclass_never_reaches_safe_observation(
+    tmp_path: Path,
+) -> None:
+    class PrivateState(str):
+        def __repr__(self) -> str:
+            return "PRIVATE_CANARY"
+
+    projection = _projection()
+    invalid = replace(
+        projection, modules=(
+            replace(projection.modules[0], state=PrivateState("evaluated_items")),
+            *projection.modules[1:],
+        ),
+    )
+    with pytest.raises(ValueError, match="^invalid_dashboard_observation$") as error:
+        _observe(tmp_path, invalid)
+    assert "PRIVATE_CANARY" not in str(error.value)
+
+
+def test_scope_changed_observation_is_not_actionable(tmp_path: Path) -> None:
+    observation = build_dashboard_observation(
+        scope=_scope(tmp_path), projection=_projection(),
+        owner_states=(*_STATES[:-1], ("portia", "scope_changed")),
+        observed_at=_NOW,
+    )
+    session = start_dashboard_session(observation)
+    assert session.stale
+    assert dashboard_page(session).items
+    assert resolve_dashboard_item(session, dashboard_page(session), 1) is None

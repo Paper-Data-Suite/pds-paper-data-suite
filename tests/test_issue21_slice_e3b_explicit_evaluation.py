@@ -620,3 +620,28 @@ def test_dashboard_opt_in_preserves_legacy_and_minimizes_data(
     assert _run(
         synthetic_root, teacher_confirmed=False, include_dashboard=True,
     ).dashboard is None
+
+
+def test_dashboard_opt_in_refuses_context_changed_after_callback(
+    synthetic_root: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    selected = [synthetic_root]
+    monkeypatch.setattr(
+        selection, "resolve_workspace_root", lambda: selected[0],
+    )
+
+    def diagnose(owner: str, distribution: str) -> ProviderDiagnosticResult:
+        def callback(request: ModuleOperationsRequest) -> ModuleAttentionReport:
+            selected[0] = synthetic_root.parent / "fictional_other_root"
+            return _report(owner, request)
+
+        return _diag(owner, distribution, callback=callback)
+
+    result = _run(
+        synthetic_root, owners=("scoreform",), include_dashboard=True,
+        diagnose=diagnose,
+    )
+    assert result.code == "scope_refused"
+    assert result.dashboard is None
+    assert result.display is None
+    assert result.owners[0].code == "scope_changed"

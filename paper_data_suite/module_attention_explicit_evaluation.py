@@ -427,6 +427,7 @@ def evaluate_explicit_selected_attention(
             )
         except Exception:
             return SelectedAttentionOutcome("metadata_unavailable", tuple(owner_states))
+        complete = dashboard.evaluated_count == dashboard.selected_count
     return SelectedAttentionOutcome(
         "selected_evaluated" if complete else "selected_partial",
         tuple(owner_states), display, dashboard,
