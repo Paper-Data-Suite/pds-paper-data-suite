@@ -13,6 +13,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from paper_data_suite.evergreen_local_registry import APPROVED_COMPONENTS
+from paper_data_suite.module_attention_guidance import (
+    allowed_manual_guidance,
+    reviewed_manual_guidance,
+)
 from paper_data_suite.module_attention_label_policy import (
     allowed_attention_label,
     label_for_attention_category,
@@ -78,6 +82,7 @@ class DashboardItem:
     ordinal: int
     label: str
     count: int | None
+    guidance: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -204,6 +209,7 @@ def build_dashboard_observation(
                             owner, index,
                             label_for_attention_category(owner, item.code),
                             item.count,
+                            reviewed_manual_guidance(owner, item.code, item.action),
                         )
                         for index, item in ordered
                     )
@@ -299,6 +305,7 @@ def validate_dashboard_observation(observation: DashboardObservation) -> None:
                     or not 0 <= item.ordinal < len(row.items)
                     or item.ordinal in ordinals
                     or not allowed_attention_label(owner, item.label)
+                    or not allowed_manual_guidance(owner, item.label, item.guidance)
                     or (
                         item.count is not None
                         and (
