@@ -31,6 +31,10 @@ from paper_data_suite.module_attention_dashboard import (
     start_dashboard_session,
 )
 from paper_data_suite.module_attention_dashboard_view import browse_dashboard
+from paper_data_suite.module_attention_installed_custody import (
+    InstalledCustody,
+    inspect_installed_owner,
+)
 from paper_data_suite.module_attention_owner_policy import CLASS_ATTENTION_OWNERS
 from paper_data_suite.module_attention_rendering import (
     AttentionDisplay,
@@ -80,6 +84,8 @@ class AttentionRun:
 
 ContextReader = Callable[[], AttentionContext | None]
 AttentionEvaluator = Callable[[Path, str, str, tuple[str, ...]], AttentionRun]
+OwnerLaunch = Callable[[str, Callable[[], bool]], bool]
+CustodyReader = Callable[[Path, str], InstalledCustody]
 
 
 def _current_context() -> AttentionContext | None:
@@ -114,6 +120,11 @@ def _current_context() -> AttentionContext | None:
         return None
 
 
+def _wheelhouse() -> Path:
+    configured = os.environ.get("PDS_ATTENTION_WHEELHOUSE")
+    return Path(configured) if configured else managed_attention_artifact_directory()
+
+
 def _evaluate(
     root: Path, year: str, class_id: str, owners: tuple[str, ...]
 ) -> AttentionRun:
@@ -122,15 +133,9 @@ def _evaluate(
         evaluate_explicit_selected_attention,
     )
 
-    configured = os.environ.get("PDS_ATTENTION_WHEELHOUSE")
-    wheelhouse = (
-        Path(configured)
-        if configured
-        else managed_attention_artifact_directory()
-    )
     result = evaluate_explicit_selected_attention(
         teacher_confirmed=True,
-        wheelhouse=wheelhouse,
+        wheelhouse=_wheelhouse(),
         workspace_root=root,
         active_school_year=year,
         class_id=class_id,
@@ -332,6 +337,8 @@ def run_manual_attention(
     show_header: Callable[[str], None],
     read_context: ContextReader = _current_context,
     evaluate: AttentionEvaluator = _evaluate,
+    owner_launch: OwnerLaunch | None = None,
+    custody_reader: CustodyReader = inspect_installed_owner,
 ) -> bool:
     """One explicit selection at a time; True means leave Suite."""
 
@@ -348,6 +355,37 @@ def run_manual_attention(
     def refresh(scope: DashboardScope) -> tuple[DashboardSession | None, bool]:
         result = run(scope)
         return _new_session(result, scope), result.code == "scope_refused"
+
+    def open_owner(scope: DashboardScope, owner: str) -> bool:
+        if (
+            owner_launch is None
+            or type(owner) is not str
+            or owner not in _OWNERS
+            or owner not in scope.owners
+            or not _scope_current(scope, read_context)
+        ):
+            return False
+
+        def guard() -> bool:
+            # No producer factory or attention callback. Recheck the exact
+            # installed Core/owner payload, then reobserve current context.
+            try:
+                if not _scope_current(scope, read_context):
+                    return False
+                custody = custody_reader(_wheelhouse(), owner)
+                return (
+                    type(custody) is InstalledCustody
+                    and custody.payload_matched
+                    and custody.examined == ("core", owner)
+                    and _scope_current(scope, read_context)
+                )
+            except (Exception, KeyboardInterrupt):
+                return False
+
+        try:
+            return owner_launch(owner, guard) is True
+        except (Exception, KeyboardInterrupt):
+            return False
 
     while True:
         show_header("Attention Needed")
@@ -415,6 +453,7 @@ def run_manual_attention(
             output=output, show_header=show_header,
             scope_current=lambda scope: _scope_current(scope, read_context),
             confirm=confirm, refresh=refresh,
+            open_owner=open_owner if owner_launch is not None else None,
         )
         if destination == "select":
             continue

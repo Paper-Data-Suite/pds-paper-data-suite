@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from paper_data_suite._version import __version__
@@ -656,11 +656,21 @@ def _manifest_component(
     )
 
 
-def _run_launch(component_id: str) -> int:
+def _run_launch(
+    component_id: str, *, quiet: bool = False,
+    before_start: Callable[[], bool] | None = None,
+) -> int:
+    """Shared launch authority; dashboard may request fixed, private-safe output."""
+
+    def report(message: str) -> None:
+        if not quiet:
+            print(message, file=sys.stderr)
+
     try:
         manifest = load_release_compatibility_manifest()
     except (CompatibilityManifestError, OSError) as error:
-        _print_inventory_failure(error)
+        if not quiet:
+            _print_inventory_failure(error)
         return 1
 
     component = next(
@@ -668,16 +678,14 @@ def _run_launch(component_id: str) -> int:
         None,
     )
     if component is None:
-        print(
+        report(
             f"Unknown Paper Data Suite component ID: {component_id}.",
-            file=sys.stderr,
         )
         return 2
     if not component.launchable:
-        print(
+        report(
             f"{component.display_name} is known to the approved registry but is not a "
             "suite-launchable application.",
-            file=sys.stderr,
         )
         return 1
 
@@ -689,14 +697,14 @@ def _run_launch(component_id: str) -> int:
         LocalInspectionError,
         OSError,
     ) as error:
-        _print_inventory_failure(error)
+        if not quiet:
+            _print_inventory_failure(error)
         return 1
 
     application = inventory.for_component(component_id)
     if application is None:
-        print(
+        report(
             f"Application inventory does not contain component {component_id}.",
-            file=sys.stderr,
         )
         return 1
 
@@ -704,46 +712,47 @@ def _run_launch(component_id: str) -> int:
         application.status is not ApplicationLaunchStatus.AVAILABLE
         or application.launcher_path is None
     ):
-        print(
+        report(
             f"Cannot launch {application.display_name}: "
             f"{_status_label(application.status)}; {application.reason}",
-            file=sys.stderr,
         )
         if application.remediation is not None:
-            print(f"Remediation: {application.remediation}", file=sys.stderr)
+            report(f"Remediation: {application.remediation}")
         return 1
 
     if "wheel provenance unverified" in application.reason:
-        print(
+        report(
             "Notice: local package checks passed, but official wheel "
             "provenance is unverified. Install PDS wheels only from "
             "official releases.",
-            file=sys.stderr,
         )
+    if before_start is not None:
+        try:
+            if before_start() is not True:
+                return 1
+        except (Exception, KeyboardInterrupt):
+            return 1
     try:
         result = launch_application(application)
     except (ApplicationLaunchExecutionError, ApplicationLaunchRefusedError) as error:
-        print(f"Launch failed: {error}", file=sys.stderr)
+        report(f"Launch failed: {error}")
         return 1
 
     try:
         record_recent_component(result.component_id)
     except SuiteSettingsError as error:
         message = str(error)[:300] or error.__class__.__name__
-        print(
+        report(
             "Warning: application started, but recent component context was not saved.",
-            file=sys.stderr,
         )
-        print(f"Settings detail: {message}", file=sys.stderr)
+        report(f"Settings detail: {message}")
 
     if not result.succeeded:
-        print(
+        report(
             f"{result.display_name} exited with status {result.exit_code}.",
-            file=sys.stderr,
         )
-        print(
+        report(
             f"The {result.display_name} application reported a non-success status.",
-            file=sys.stderr,
         )
         return 1
     return 0
@@ -865,6 +874,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 input_stream=sys.stdin,
                 output=sys.stdout,
                 launch=_run_launch,
+                attention_launch=lambda owner, guard: _run_launch(
+                    owner, quiet=True, before_start=guard,
+                ),
                 doctor=lambda: main(("doctor",)),
                 show_help=parser.print_help,
             )

@@ -48,6 +48,7 @@ ReadChoice = Callable[[], str | None]
 ShowHeader = Callable[[str], None]
 # Scope refusal is distinct from a same-scope evaluation failure.
 Refresh = Callable[[DashboardScope], tuple[DashboardSession | None, bool]]
+OpenOwner = Callable[[DashboardScope, str], bool]
 _FILTER_PAGE_SIZE = 5
 
 
@@ -210,25 +211,85 @@ def _filter_menu(
 def _item_detail(
     session: DashboardSession, item: DashboardItem, *, read_choice: ReadChoice,
     output: TextIO, show_header: ShowHeader,
-) -> Navigation:
+    scope_current: Callable[[DashboardScope], bool],
+    open_owner: OpenOwner | None,
+) -> tuple[Navigation, bool]:
     show_header("Attention Needed — Item detail")
     output.write(
         f"{_owner_name(session, item.owner)}\n"
         f"{item.label} ({_count_text(item)})\n"
         "This is an owner-reported category, not an individual work target.\n"
         "No module action has been executed.\n"
-        "Enter / B: Back   M: Home   Q: Quit\nSelection: "
     )
+    if item.guidance is None:
+        output.write("Review this category in the reporting application.\n")
+    else:
+        output.write(item.guidance + "\n")
+    if open_owner is not None:
+        output.write(f"O: Open {_owner_name(session, item.owner)} application\n")
+    output.write("Enter / B: Back   M: Home   Q: Quit\nSelection: ")
     output.flush()
+    scope = session.observation.scope
     while True:
         choice = read_choice()
         if choice is None or choice == "q":
-            return "quit"
+            return "quit", False
         if choice == "m":
-            return "home"
+            return "home", False
         if choice in {"", "b"}:
-            return "back"
-        output.write("Choose Enter, B, M or Q.\nSelection: ")
+            return "back", False
+        if choice == "o" and open_owner is not None:
+            if session.stale or not scope_current(scope):
+                output.write(
+                    "Classroom context changed. Prior observation discarded.\n"
+                )
+                return "home", False
+            show_header("Attention Needed — Confirm application entry")
+            output.write(
+                f"Open {_owner_name(session, item.owner)} application?\n"
+                "This opens the application, not a specific work item.\n"
+                "Select the intended class inside that application.\n"
+                "The application controls any subsequent changes.\n"
+                "L: Launch   Enter/B: Cancel   M: Home   Q: Quit\nConfirmation: "
+            )
+            output.flush()
+            confirmed = read_choice()
+            if confirmed is None or confirmed == "q":
+                return "quit", False
+            if confirmed == "m":
+                return "home", False
+            if confirmed != "l":
+                output.write("Cancelled. No application launched.\n")
+                return "back", False
+            if not scope_current(scope):
+                output.write(
+                    "Classroom context changed. Prior observation discarded.\n"
+                )
+                return "home", False
+            try:
+                succeeded = open_owner(scope, item.owner) is True
+            except (Exception, KeyboardInterrupt):
+                succeeded = False
+            show_header("Attention Needed — Application return")
+            output.write(
+                "Application returned. Refresh required before further handoff.\n"
+                if succeeded else
+                "Application unavailable or unsuccessful. No clearance implied.\n"
+            )
+            output.write("Enter/B: Dashboard   M: Home   Q: Quit\nSelection: ")
+            output.flush()
+            # This is a result pause, not an action or Notes prompt.
+            while True:
+                returned = read_choice()
+                if returned is None or returned == "q":
+                    return "quit", True
+                if returned == "m":
+                    return "home", True
+                if returned in {"", "b"}:
+                    return "back", True
+                output.write("Choose Enter, B, M or Q.\nSelection: ")
+                output.flush()
+        output.write("Choose a listed item-detail command.\nSelection: ")
         output.flush()
 
 
@@ -236,6 +297,7 @@ def browse_dashboard(
     session: DashboardSession, *, read_choice: ReadChoice, output: TextIO,
     show_header: ShowHeader, scope_current: Callable[[DashboardScope], bool],
     confirm: Callable[[DashboardScope], str | None], refresh: Refresh,
+    open_owner: OpenOwner | None = None,
 ) -> Navigation:
     scope = session.observation.scope
     while True:
@@ -299,10 +361,13 @@ def browse_dashboard(
                     "Item unavailable or stale; refresh or choose a visible row.\n"
                 )
                 continue
-            destination = _item_detail(
+            destination, attempted = _item_detail(
                 session, item, read_choice=read_choice, output=output,
-                show_header=show_header,
+                show_header=show_header, scope_current=scope_current,
+                open_owner=open_owner,
             )
+            if attempted:
+                session = mark_dashboard_stale(session)
             if destination in {"home", "quit"}:
                 return destination
         else:

@@ -637,6 +637,7 @@ def run_teacher_home(
     ),
     launch: Callable[[str], int],
     doctor: Callable[[], int],
+    attention_launch: Callable[[str, Callable[[], bool]], int] | None = None,
     show_help: Callable[[], None],
     recent: Callable[[], tuple[str, ...]] = _load_recent_component_ids,
     observe_contract: Callable[[], CoreTeacherContractObservation] = (
@@ -658,6 +659,28 @@ def run_teacher_home(
             return collect_inventory()
         except (ApplicationInventoryError, LocalInspectionError, OSError):
             return None
+
+    def open_attention_owner(owner: str, guard: Callable[[], bool]) -> bool:
+        # No private diagnostic fields are rendered in this adapter. The
+        # production CLI uses its existing launch authority with quiet output
+        # and invokes the guard after its final eligibility observation.
+        if attention_launch is None or not is_interactive_terminal(
+            input_stream=input_stream, output=output,
+        ):
+            return False
+        try:
+            current = observe_inventory()
+            app = next(
+                (row for row in build_home_applications(current)
+                 if row.component_id == owner),
+                None,
+            )
+            if app is None or not app.selectable:
+                return False
+            status = attention_launch(owner, guard)
+            return type(status) is int and status == 0
+        except (Exception, KeyboardInterrupt):
+            return False
 
     def observe_notes() -> NotesMenuObservation:
         return observe_notes_menu(probe=observe_contract, importer=core_importer)
@@ -757,6 +780,7 @@ def run_teacher_home(
                 input_stream=input_stream,
                 output=output,
                 show_header=lambda title: header.print(title, output=output),
+                owner_launch=open_attention_owner if attention_launch else None,
             ):
                 return 0
             continue
