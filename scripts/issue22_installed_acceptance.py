@@ -131,9 +131,9 @@ def selection(class_id):
     assert context is not None and context.year == YEAR
     return str(context.classes.index(class_id) + 1)
 
-def view(class_id, choice, confirm="e"):
+def view(class_id, choice, confirm="e", browse=""):
     return home(f"10\n{selection(class_id)}\n{choice}\n{confirm}\n"
-                + ("\n" if confirm == "e" else "") + "q\n")
+                + (browse + "\n" if confirm == "e" else "") + "q\n")
 
 def row_count(text, label, count=1):
     assert f"{label} (owner count: {count})" in text, label
@@ -1119,14 +1119,15 @@ before_operational = snapshot(root)
 assert_native_portia_counts({
     **support_expected, "portia_recovery_required": 1,
 })
-operational = view(CLASS_ID, "6")
+operational = view(CLASS_ID, "6", browse="n\n")
 row_count(operational, "Follow-Ups due")
 row_count(operational, "Follow-Ups overdue")
 row_count(operational, "Reviews incomplete")
 row_count(operational, "Support Process dependencies need review")
 row_count(operational, "Recovery inspection required")
-assert "Support Process reviews overdue (" not in operational
-assert "1 additional matching item(s) not shown (display limit)." in operational
+row_count(operational, "Support Process reviews overdue")
+assert "1 additional matching row(s) on later pages." in operational
+assert "Page 2/2 — showing 6–6 of 6 matching rows." in operational
 assert "Coverage: 1/6 modules evaluated (partial)" in operational
 assert snapshot(root) == before_operational
 assert "Vitrine: Attention not evaluated" in operational

@@ -261,9 +261,9 @@ def _run_evaluation(
     output.flush()
     try:
         result = evaluate(scope.root, scope.year, scope.class_id, scope.owners)
-        if type(result) is not AttentionRun:
+        if type(result) is not AttentionRun or type(result.code) is not str:
             return AttentionRun("unavailable")
-    except Exception:
+    except (Exception, KeyboardInterrupt):
         return AttentionRun("unavailable")
     if not _scope_current(scope, read_context):
         return AttentionRun("scope_refused")
@@ -292,7 +292,11 @@ def _legacy_or_unavailable(
 ) -> bool:
     """Retain legacy display for existing injected preview callers."""
     show_header("Attention Needed — Results")
-    if result.display is None or result.dashboard is not None:
+    if (
+        result.display is None
+        or result.dashboard is not None
+        or result.code not in {"selected_evaluated", "selected_partial"}
+    ):
         output.write(
             "Attention evaluation unavailable or installation unqualified.\n"
             "Check the official Core and module installation; "
