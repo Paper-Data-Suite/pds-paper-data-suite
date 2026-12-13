@@ -742,10 +742,14 @@ def _run_launch(
         record_recent_component(result.component_id)
     except SuiteSettingsError as error:
         message = str(error)[:300] or error.__class__.__name__
-        report(
-            "Warning: application started, but recent component context was not saved.",
+        warning = (
+            "Warning: application started, but recent component context was not saved."
         )
-        report(f"Settings detail: {message}")
+        if quiet:
+            print(warning, file=sys.stderr)
+        else:
+            report(warning)
+            report(f"Settings detail: {message}")
 
     if not result.succeeded:
         report(

@@ -664,8 +664,15 @@ def run_teacher_home(
         # No private diagnostic fields are rendered in this adapter. The
         # production CLI uses its existing launch authority with quiet output
         # and invokes the guard after its final eligibility observation.
-        if attention_launch is None or not is_interactive_terminal(
-            input_stream=input_stream, output=output,
+        from paper_data_suite.module_attention_owner_policy import (
+            CLASS_ATTENTION_OWNERS,
+        )
+
+        if (
+            attention_launch is None
+            or type(owner) is not str
+            or owner not in CLASS_ATTENTION_OWNERS
+            or not is_interactive_terminal(input_stream=input_stream, output=output)
         ):
             return False
         try:
