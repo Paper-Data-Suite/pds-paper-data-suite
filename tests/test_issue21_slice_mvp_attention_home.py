@@ -113,10 +113,16 @@ def test_report_remains_visible_until_explicit_navigation(
     view, calls, exit_requested = _run(tmp_path, "1\n1\ne\nq\n")
     assert len(calls) == 1
     assert exit_requested
-    assert "Attention Needed — Results" in view
-    assert "Coverage: 1/6 modules evaluated" in view
-    assert "Enter / B / M: Teacher Home   Q: Quit Suite" in view
-    assert view.index("Coverage:") < view.index("Q: Quit Suite")
+    # The confirmation screen now also offers Quit. Check the result screen
+    # itself, not the first occurrence of a navigation command in the journey.
+    assert view.count("Attention Needed — Results") == 1
+    confirmation, results = view.split("Attention Needed — Results", 1)
+    assert "Attention Needed — Confirm" in confirmation
+    assert "Coverage: 1/6 modules evaluated" in results
+    navigation = "Enter / B / M: Teacher Home   Q: Quit Suite"
+    assert results.count(navigation) == 1
+    assert results.index("Coverage:") < results.index(navigation)
+    assert results.endswith("Selection: ")
 
 
 def test_enter_after_results_returns_to_home(
