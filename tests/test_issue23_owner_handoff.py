@@ -13,7 +13,10 @@ from io import StringIO
 from pathlib import Path
 
 import pytest
-from pds_core.module_operations import ModuleOwnerActionRef
+from pds_core.module_operations import (
+    ModuleOperationsContractError,
+    ModuleOwnerActionRef,
+)
 
 from paper_data_suite import cli
 from paper_data_suite import module_attention_teacher_workflow as workflow
@@ -60,6 +63,12 @@ _CASES = (
      "Inspect Follow-Ups in Portia."),
 )
 _PRIVATE = "PRIVATE_CANARY_ACTION_OR_PATH"
+_UNKNOWN_ACTION = "private_canary_unknown_action"
+
+
+def test_malformed_action_identifier_rejected_by_core() -> None:
+    with pytest.raises(ModuleOperationsContractError, match="lowercase"):
+        ModuleOwnerActionRef(module_id="portia", action_id=_PRIVATE)
 
 
 def test_exact_reviewed_taxonomy_and_nonexecuting_guidance() -> None:
@@ -75,7 +84,8 @@ def test_exact_reviewed_taxonomy_and_nonexecuting_guidance() -> None:
         assert not allowed_manual_guidance(owner, label, _PRIVATE)
         assert reviewed_manual_guidance(owner, code, None) is None
         assert reviewed_manual_guidance(
-            owner, code, ModuleOwnerActionRef(module_id=owner, action_id=_PRIVATE),
+            owner, code,
+            ModuleOwnerActionRef(module_id=owner, action_id=_UNKNOWN_ACTION),
         ) is None
         assert reviewed_manual_guidance(
             owner, code, ModuleOwnerActionRef(module_id="vitrine", action_id=action),
@@ -115,7 +125,7 @@ def _run(
                         owner, 1, code, class_id, None,
                         ModuleOwnerActionRef(
                             module_id=owner,
-                            action_id=_PRIVATE if unknown_action else action,
+                            action_id=_UNKNOWN_ACTION if unknown_action else action,
                         ),
                     ),
                 ) if component.component_id == owner else (),
@@ -223,6 +233,7 @@ def test_unknown_action_has_only_generic_manual_guidance(tmp_path: Path) -> None
     assert checked == launched == []
     assert guidance not in text
     assert "Review this category in the reporting application." in text
+    assert _UNKNOWN_ACTION not in text
     assert _PRIVATE not in text
 
 
