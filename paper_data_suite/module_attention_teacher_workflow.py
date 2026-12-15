@@ -40,6 +40,10 @@ from paper_data_suite.module_attention_rendering import (
     AttentionDisplay,
     format_attention_display,
 )
+from paper_data_suite.module_attention_selection import (
+    class_year_membership,
+    selection_paths_available,
+)
 
 _OWNERS = CLASS_ATTENTION_OWNERS
 _LABELS = ("ScoreForm", "Quillan", "Concord", "Meridian", "Portia")
@@ -70,6 +74,7 @@ class AttentionContext:
     root: Path = field(repr=False)
     year: str
     classes: tuple[str, ...]
+    unverified_classes: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,15 +101,15 @@ def _current_context() -> AttentionContext | None:
             not root.is_absolute()
             or not root.is_dir()
             or root.resolve(strict=True) != root
+            or not selection_paths_available(root)
         ):
             return None
         year = get_active_school_year(root)
         if type(year) is not str or not year:
             return None
         folders = list_class_folders(root)
-        if len(folders) > _MAX_CLASSES:
-            return None
         class_ids: list[str] = []
+        unverified = False
         for item in folders:
             if (
                 _CLASS_PATTERN.fullmatch(item.class_id) is None
@@ -112,10 +117,14 @@ def _current_context() -> AttentionContext | None:
                 or item.class_dir.resolve(strict=True) != item.class_dir
             ):
                 return None
-            class_ids.append(item.class_id)
-        if len(class_ids) != len(set(class_ids)):
+            membership = class_year_membership(root, item.class_id, year)
+            if membership == "matches":
+                class_ids.append(item.class_id)
+            elif membership == "unverified":
+                unverified = True
+        if len(class_ids) > _MAX_CLASSES or len(class_ids) != len(set(class_ids)):
             return None
-        return AttentionContext(root, year, tuple(class_ids))
+        return AttentionContext(root, year, tuple(class_ids), unverified)
     except Exception:
         return None
 
@@ -182,7 +191,8 @@ def _safe_context(value: object) -> bool:
         and type(value.year) is str
         and re.fullmatch(r"[0-9]{4}-[0-9]{4}", value.year) is not None
         and type(value.classes) is tuple
-        and 0 < len(value.classes) <= _MAX_CLASSES
+        and len(value.classes) <= _MAX_CLASSES
+        and type(value.unverified_classes) is bool
         and all(
             type(class_id) is str
             and _CLASS_PATTERN.fullmatch(class_id) is not None
@@ -414,7 +424,19 @@ def run_manual_attention(
                 "Open your workspace and school year in Core first.\n"
             )
             return False
-        output.write(f"School year: {context.year}\nClass:\n")
+        output.write(f"School year: {context.year}\n")
+        if context.unverified_classes:
+            output.write(
+                "Some classrooms are not listed because their school year "
+                "could not be verified. Review their class setup in Core.\n"
+            )
+        if not context.classes:
+            output.write(
+                "No verified classrooms for this school year. "
+                "No attention evaluation started.\n"
+            )
+            return False
+        output.write("Class:\n")
         for index, class_id in enumerate(context.classes, 1):
             output.write(f" {index}. {class_id}\n")
         output.write(" B. Cancel   M. Home   Q. Quit\nSelection: ")

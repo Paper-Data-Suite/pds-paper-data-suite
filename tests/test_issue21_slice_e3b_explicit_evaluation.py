@@ -13,6 +13,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
+from pds_core.class_metadata import (
+    create_class_metadata,
+    write_class_metadata_for_class,
+)
 from pds_core.classes import ensure_class_folder
 from pds_core.module_operations import (
     ModuleAttentionReport,
@@ -59,6 +63,9 @@ def synthetic_root(
     ensure_workspace_root(root)
     open_school_year(root, YEAR, opened_at=datetime(2026, 9, 8, tzinfo=timezone.utc))
     ensure_class_folder(root, CLASS)
+    write_class_metadata_for_class(root, create_class_metadata(
+        CLASS, YEAR, created_at=datetime(2026, 9, 8, tzinfo=timezone.utc),
+    ))
     (root / "fictional_canary.txt").write_bytes(b"SYNTHETIC_NO_STUDENT_DATA")
     monkeypatch.setattr(selection, "resolve_workspace_root", lambda: root)
     return root
@@ -644,4 +651,45 @@ def test_dashboard_opt_in_refuses_context_changed_after_callback(
     assert result.code == "scope_refused"
     assert result.dashboard is None
     assert result.display is None
+    assert result.owners[0].code == "scope_changed"
+
+
+def test_foreign_year_refused_before_provider_discovery(synthetic_root: Path) -> None:
+    write_class_metadata_for_class(synthetic_root, create_class_metadata(
+        CLASS, "2025-2026",
+        created_at=datetime(2025, 9, 8, tzinfo=timezone.utc),
+    ), overwrite=True)
+    before = _snapshot(synthetic_root)
+    calls: list[str] = []
+
+    def metadata() -> ModuleOperationsMetadataInventory:
+        calls.append("metadata")
+        return _metadata()
+
+    result = _run(synthetic_root, include_dashboard=True, metadata=metadata)
+    assert result.code == "scope_refused"
+    assert result.dashboard is None and result.display is None
+    assert calls == []
+    assert _snapshot(synthetic_root) == before
+
+
+def test_class_year_change_during_callback_discards_dashboard(
+    synthetic_root: Path,
+) -> None:
+    def diagnose(owner: str, distribution: str) -> ProviderDiagnosticResult:
+        def callback(request: ModuleOperationsRequest) -> ModuleAttentionReport:
+            write_class_metadata_for_class(synthetic_root, create_class_metadata(
+                CLASS, "2025-2026",
+                created_at=datetime(2025, 9, 8, tzinfo=timezone.utc),
+            ), overwrite=True)
+            return _report(owner, request)
+
+        return _diag(owner, distribution, callback=callback)
+
+    result = _run(
+        synthetic_root, owners=("scoreform",), include_dashboard=True,
+        diagnose=diagnose,
+    )
+    assert result.code == "scope_refused"
+    assert result.dashboard is None and result.display is None
     assert result.owners[0].code == "scope_changed"

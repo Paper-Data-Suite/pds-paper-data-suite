@@ -12,6 +12,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
+from pds_core.class_metadata import (
+    create_class_metadata,
+    write_class_metadata_for_class,
+)
 from pds_core.classes import ensure_class_folder
 from pds_core.school_years import open_school_year
 from pds_core.workspace import ensure_workspace_root
@@ -31,6 +35,9 @@ def _workspace(
         root, YEAR, opened_at=datetime(2026, 9, 8, tzinfo=timezone.utc)
     )
     ensure_class_folder(root, "class_a")
+    write_class_metadata_for_class(root, create_class_metadata(
+        "class_a", YEAR, created_at=datetime(2026, 9, 8, tzinfo=timezone.utc),
+    ))
     monkeypatch.setattr(selection, "resolve_workspace_root", lambda: root)
     return root
 
@@ -276,6 +283,8 @@ def test_wrong_class_symlink_redirect_refused_when_supported(
 ) -> None:
     root = _workspace(tmp_path, monkeypatch)
     class_a = root / "classes" / "class_a"
+    for entry in class_a.iterdir():
+        entry.unlink()
     class_a.rmdir()
     outside = tmp_path / "private_other_user_class"
     outside.mkdir()
@@ -330,3 +339,56 @@ def test_issue22_new_owners_are_selected_in_canonical_order(
     assert observed.requested_owners == ("scoreform", "meridian", "portia")
     assert observed.request is not None
     assert observed.request.class_id == "class_a"
+
+
+@pytest.mark.parametrize("kind", ["missing", "malformed", "foreign_id", "foreign_year"])
+def test_class_metadata_membership_is_required(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str,
+) -> None:
+    root = _workspace(tmp_path, monkeypatch)
+    metadata = selection.class_folder(root, "class_a").metadata_path
+    if kind == "missing":
+        metadata.unlink()
+    elif kind == "malformed":
+        metadata.write_text("private_invalid_metadata", encoding="utf-8")
+    elif kind == "foreign_id":
+        metadata.write_text(
+            metadata.read_text(encoding="utf-8").replace("class_a", "class_other"),
+            encoding="utf-8",
+        )
+    else:
+        write_class_metadata_for_class(root, create_class_metadata(
+            "class_a", "2025-2026",
+            created_at=datetime(2025, 9, 8, tzinfo=timezone.utc),
+        ), overwrite=True)
+    before = _snapshot(root)
+    result = _scope(root)
+    assert result.code == (
+        "class_year_mismatch" if kind == "foreign_year" else "class_year_unverified"
+    )
+    assert result.request is None
+    assert "private_invalid_metadata" not in repr(result)
+    assert before == _snapshot(root)
+
+
+def test_class_metadata_link_refused_before_reader(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root = _workspace(tmp_path, monkeypatch)
+    metadata = selection.class_folder(root, "class_a").metadata_path
+    outside = tmp_path / "fictional_other_metadata.json"
+    outside.write_bytes(metadata.read_bytes())
+    metadata.unlink()
+    # Exercise the link-like attribute check portably without requiring
+    # a privileged Windows symlink or inspecting any external real file.
+    original = selection._plain_path
+
+    def refused(path: Path, *, directory: bool) -> bool:
+        return path != metadata and original(path, directory=directory)
+
+    monkeypatch.setattr(selection, "_plain_path", refused)
+    monkeypatch.setattr(
+        selection, "load_class_metadata_for_class",
+        lambda *_: pytest.fail("unverified metadata must not be read"),
+    )
+    assert _scope(root).code == "class_year_unverified"

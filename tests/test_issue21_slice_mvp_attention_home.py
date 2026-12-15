@@ -11,6 +11,10 @@ from io import StringIO
 from pathlib import Path
 
 import pytest
+from pds_core.class_metadata import (
+    create_class_metadata,
+    write_class_metadata_for_class,
+)
 from pds_core.classes import ensure_class_folder
 from pds_core.school_years import open_school_year
 from pds_core.workspace import ensure_workspace_root
@@ -291,8 +295,12 @@ def test_readonly_context_finds_existing_core_classes_without_rosters(
     open_school_year(
         root, "2026-2027", opened_at=datetime(2026, 9, 8, tzinfo=timezone.utc)
     )
-    ensure_class_folder(root, "english_12")
-    ensure_class_folder(root, "english_10")
+    for class_id in ("english_12", "english_10"):
+        ensure_class_folder(root, class_id)
+        write_class_metadata_for_class(root, create_class_metadata(
+            class_id, "2026-2027",
+            created_at=datetime(2026, 9, 8, tzinfo=timezone.utc),
+        ))
     monkeypatch.setattr(workflow, "resolve_workspace_root", lambda: root)
     context = workflow._current_context()
     assert context is not None
@@ -383,3 +391,55 @@ def test_issue22_new_class_owner_choices(
     assert "Vitrine: Attention not evaluated" in text
     _, cancelled, _ = _run(tmp_path, f"1\n{choice}\nb\n")
     assert cancelled == []
+
+
+def test_current_context_uses_active_year_metadata_and_switches(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root = tmp_path.resolve() / "fictional_workspace"
+    ensure_workspace_root(root)
+    for class_id, year in (("class_old", "2025-2026"), ("class_new", "2026-2027")):
+        ensure_class_folder(root, class_id)
+        write_class_metadata_for_class(root, create_class_metadata(
+            class_id, year, created_at=datetime(2025, 9, 8, tzinfo=timezone.utc),
+        ))
+    ensure_class_folder(root, "class_unverified")
+    monkeypatch.setattr(workflow, "resolve_workspace_root", lambda: root)
+    open_school_year(
+        root, "2025-2026", opened_at=datetime(2025, 9, 8, tzinfo=timezone.utc),
+    )
+    assert workflow._current_context() == workflow.AttentionContext(
+        root, "2025-2026", ("class_old",), True,
+    )
+    open_school_year(
+        root, "2026-2027", opened_at=datetime(2026, 9, 8, tzinfo=timezone.utc),
+        overwrite=True,
+    )
+    assert workflow._current_context() == workflow.AttentionContext(
+        root, "2026-2027", ("class_new",), True,
+    )
+    output = TTY()
+    assert not workflow.run_manual_attention(
+        input_stream=TTY("b\n"), output=output,
+        show_header=lambda name: _header(output, name),
+        evaluate=lambda *_: pytest.fail("no evaluation before consent"),
+    )
+    view = output.getvalue()
+    assert "class_new" in view
+    assert "class_old" not in view and "class_unverified" not in view
+    assert "school year could not be verified" in view
+
+
+def test_no_verified_classes_explained_without_evaluation(
+    tmp_path: Path,
+) -> None:
+    output = TTY()
+    assert not workflow.run_manual_attention(
+        input_stream=TTY("1\n"), output=output,
+        show_header=lambda name: _header(output, name),
+        read_context=lambda: workflow.AttentionContext(
+            tmp_path.resolve(), "2026-2027", (), True,
+        ),
+        evaluate=lambda *_: pytest.fail("no eligible class"),
+    )
+    assert "No verified classrooms for this school year" in output.getvalue()
