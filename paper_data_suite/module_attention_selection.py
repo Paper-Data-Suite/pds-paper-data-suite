@@ -26,6 +26,12 @@ from pds_core.workspace import inspect_workspace_root, resolve_workspace_root
 
 from paper_data_suite.module_attention_owner_policy import CLASS_ATTENTION_OWNERS
 
+# Windows Cloud Files tags identify sync placeholders, not name surrogates.
+# MS-FSCC 2.1.2.1: IO_REPARSE_TAG_CLOUD through IO_REPARSE_TAG_CLOUD_F.
+# Normal teacher workspaces can be synced; the separate synthetic Lab guard
+# still refuses every reparse point. Do not admit unknown or redirect tags.
+_CLOUD_REPARSE_TAGS = frozenset(0x9000001A + (n << 12) for n in range(16))
+
 ScopeCode = Literal[
     "scope_validated",
     "invalid_selection",
@@ -83,14 +89,14 @@ def _plain_path(path: Path, *, directory: bool) -> bool:
     try:
         info = path.lstat()
         kind = stat.S_ISDIR if directory else stat.S_ISREG
-        return (
-            kind(info.st_mode)
-            and not (
-                getattr(info, "st_file_attributes", 0)
-                & stat.FILE_ATTRIBUTE_REPARSE_POINT
-            )
-            and path.resolve(strict=True) == path
-        )
+        if not kind(info.st_mode):
+            return False
+        if (
+            getattr(info, "st_file_attributes", 0)
+            & stat.FILE_ATTRIBUTE_REPARSE_POINT
+        ) and getattr(info, "st_reparse_tag", None) not in _CLOUD_REPARSE_TAGS:
+            return False
+        return path.resolve(strict=True) == path
     except (OSError, RuntimeError, ValueError):
         return False
 

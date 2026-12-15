@@ -373,8 +373,16 @@ def test_class_metadata_membership_is_required(
     assert before == _snapshot(root)
 
 
-def test_class_metadata_link_refused_before_reader(
+@pytest.mark.parametrize(
+    ("tag", "allowed"),
+    [
+        (None, False), (0xA0000003, False), (0xA000000C, False),
+        (0x80000042, False), (0x9000001A, True), (0x9000F01A, True),
+    ],
+)
+def test_class_metadata_reparse_policy_before_reader(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tag: int | None, allowed: bool,
 ) -> None:
     root = _workspace(tmp_path, monkeypatch)
     metadata = selection.class_folder(root, "class_a").metadata_path
@@ -387,12 +395,38 @@ def test_class_metadata_link_refused_before_reader(
             return SimpleNamespace(
                 st_mode=stat.S_IFREG,
                 st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT,
+                st_reparse_tag=tag,
             )
         return original(path)
 
     monkeypatch.setattr(Path, "lstat", reparse)
-    monkeypatch.setattr(
-        selection, "load_class_metadata_for_class",
-        lambda *_: pytest.fail("unverified metadata must not be read"),
+    if not allowed:
+        monkeypatch.setattr(
+            selection, "load_class_metadata_for_class",
+            lambda *_: pytest.fail("unverified metadata must not be read"),
+        )
+    result = _scope(root)
+    assert result.code == ("scope_validated" if allowed else "class_year_unverified")
+
+
+def test_active_year_switch_rejects_former_class_even_with_current_request(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root = _workspace(tmp_path, monkeypatch)
+    ensure_class_folder(root, "class_next")
+    write_class_metadata_for_class(root, create_class_metadata(
+        "class_next", "2027-2028",
+        created_at=datetime(2027, 9, 8, tzinfo=timezone.utc),
+    ))
+    assert _scope(root).scope_validated
+    assert _scope(root, class_id="class_next").code == "class_year_mismatch"
+    open_school_year(
+        root, "2027-2028",
+        opened_at=datetime(2027, 9, 8, tzinfo=timezone.utc),
+        overwrite=True,
     )
-    assert _scope(root).code == "class_year_unverified"
+    before = _snapshot(root)
+    assert _scope(root).code == "school_year_mismatch"
+    assert _scope(root, year="2027-2028").code == "class_year_mismatch"
+    assert _scope(root, year="2027-2028", class_id="class_next").scope_validated
+    assert before == _snapshot(root)

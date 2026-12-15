@@ -343,7 +343,7 @@ def test_new_ineligible_application_refuses_before_guard_or_process(
     assert _PRIVATE not in capsys.readouterr().err
 
 
-def test_native_class_metadata_drift_blocks_handoff(
+def test_core_class_metadata_drift_blocks_handoff(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("PDS_WORKSPACE_ROOT", str(tmp_path.resolve()))
