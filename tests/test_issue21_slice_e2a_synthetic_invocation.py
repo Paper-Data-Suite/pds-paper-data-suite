@@ -13,6 +13,10 @@ from pathlib import Path
 from typing import Callable
 
 import pytest
+from pds_core.class_metadata import (
+    create_class_metadata,
+    write_class_metadata_for_class,
+)
 from pds_core.classes import ensure_class_folder
 from pds_core.module_operations import (
     ModuleAttentionReport,
@@ -58,6 +62,9 @@ def synthetic_scope(
     ensure_workspace_root(root)
     open_school_year(root, YEAR, opened_at=datetime(2026, 9, 8, tzinfo=timezone.utc))
     ensure_class_folder(root, CLASS)
+    write_class_metadata_for_class(root, create_class_metadata(
+        CLASS, YEAR, created_at=datetime(2026, 9, 8, tzinfo=timezone.utc),
+    ))
     monkeypatch.setattr(selection, "resolve_workspace_root", lambda: root)
     scope = selection.prepare_selected_attention_scope(
         workspace_root=root,
