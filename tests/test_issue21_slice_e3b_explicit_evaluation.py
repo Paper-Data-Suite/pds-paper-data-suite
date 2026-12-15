@@ -693,3 +693,40 @@ def test_class_year_change_during_callback_discards_dashboard(
     assert result.code == "scope_refused"
     assert result.dashboard is None and result.display is None
     assert result.owners[0].code == "scope_changed"
+
+
+@pytest.mark.parametrize("custody_call", [1, 2])
+def test_class_year_change_during_custody_refuses_next_owner_boundary(
+    synthetic_root: Path, custody_call: int,
+) -> None:
+    checked: list[str] = []
+    diagnosed: list[str] = []
+    invoked: list[str] = []
+
+    def custody(path: Path, owner: str) -> InstalledCustody:
+        checked.append(owner)
+        if len(checked) == custody_call:
+            write_class_metadata_for_class(synthetic_root, create_class_metadata(
+                CLASS, "2025-2026",
+                created_at=datetime(2025, 9, 8, tzinfo=timezone.utc),
+            ), overwrite=True)
+        return _custody(path, owner)
+
+    def diagnose(owner: str, distribution: str) -> ProviderDiagnosticResult:
+        diagnosed.append(owner)
+
+        def callback(request: ModuleOperationsRequest) -> ModuleAttentionReport:
+            invoked.append(owner)
+            return _report(owner, request)
+
+        return _diag(owner, distribution, callback=callback)
+
+    result = _run(
+        synthetic_root, owners=("scoreform",), include_dashboard=True,
+        custody=custody, diagnose=diagnose,
+    )
+    assert len(checked) == custody_call
+    assert diagnosed == ([] if custody_call == 1 else ["scoreform"])
+    assert invoked == []
+    assert result.code == "scope_refused" and result.dashboard is None
+    assert result.owners[0].code == "scope_changed"

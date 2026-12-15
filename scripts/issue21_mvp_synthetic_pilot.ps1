@@ -53,6 +53,10 @@ try {
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from pds_core.class_metadata import (
+    create_class_metadata,
+    write_class_metadata_for_class,
+)
 from pds_core.classes import ensure_class_folder
 from pds_core.routes import module_work_collection_dir
 from pds_core.school_years import open_school_year
@@ -63,6 +67,9 @@ ensure_workspace_root(root)
 open_school_year(root, "2026-2027",
     opened_at=datetime(2026, 9, 8, tzinfo=timezone.utc))
 ensure_class_folder(root, "demo_class")
+write_class_metadata_for_class(root, create_class_metadata(
+    "demo_class", "2026-2027", created_at=datetime(2026, 9, 8, tzinfo=timezone.utc),
+))
 for owner in ("scoreform", "quillan", "concord"):
     module_work_collection_dir(
         root, "demo_class", owner

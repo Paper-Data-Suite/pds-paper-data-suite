@@ -13,10 +13,17 @@ from io import StringIO
 from pathlib import Path
 
 import pytest
+from pds_core.class_metadata import (
+    create_class_metadata,
+    write_class_metadata_for_class,
+)
+from pds_core.classes import ensure_class_folder
 from pds_core.module_operations import (
     ModuleOperationsContractError,
     ModuleOwnerActionRef,
 )
+from pds_core.school_years import open_school_year
+from pds_core.workspace import ensure_workspace_root
 
 from paper_data_suite import cli
 from paper_data_suite import module_attention_teacher_workflow as workflow
@@ -97,11 +104,22 @@ def _run(
     tmp_path: Path, choice: str, owner: str, code: str, action: str,
     commands: str, *, fail_custody: bool = False, fail_launch: bool = False,
     change_at_guard: bool = False, change_on_return: bool = False,
-    unknown_action: bool = False,
+    unknown_action: bool = False, change_membership_at_guard: bool = False,
 ) -> tuple[str, list[str], list[str], list[str], bool]:
     root = tmp_path.resolve()
     context = workflow.AttentionContext(root, "2026-2027", ("fictional_class",))
     current = [context]
+    if change_membership_at_guard:
+        ensure_workspace_root(root)
+        open_school_year(
+            root, context.year,
+            opened_at=datetime(2026, 9, 8, tzinfo=timezone.utc),
+        )
+        ensure_class_folder(root, "fictional_class")
+        write_class_metadata_for_class(root, create_class_metadata(
+            "fictional_class", context.year,
+            created_at=datetime(2026, 9, 8, tzinfo=timezone.utc),
+        ))
     evaluated: list[str] = []
     custody_checks: list[str] = []
     launched: list[str] = []
@@ -144,6 +162,11 @@ def _run(
         custody_checks.append(selected_owner)
         if change_at_guard:
             current[0] = replace(context, year="2027-2028")
+        if change_membership_at_guard:
+            write_class_metadata_for_class(root, create_class_metadata(
+                "fictional_class", "2025-2026",
+                created_at=datetime(2025, 9, 8, tzinfo=timezone.utc),
+            ), overwrite=True)
         return InstalledCustody(
             "installed_payload_mismatch" if fail_custody
             else "installed_payload_matched",
@@ -163,7 +186,11 @@ def _run(
     quit_home = workflow.run_manual_attention(
         input_stream=StringIO(f"1\n{choice}\ne\n" + commands), output=output,
         show_header=lambda title: output.write(title + "\n"),
-        read_context=lambda: current[0], evaluate=evaluate,
+        read_context=(
+            workflow._current_context if change_membership_at_guard
+            else lambda: current[0]
+        ),
+        evaluate=evaluate,
         owner_launch=launch, custody_reader=custody,
     )
     return output.getvalue(), evaluated, custody_checks, launched, quit_home
@@ -314,3 +341,17 @@ def test_new_ineligible_application_refuses_before_guard_or_process(
         "portia", quiet=True, before_start=lambda: pytest.fail("guard"),
     ) == 1
     assert _PRIVATE not in capsys.readouterr().err
+
+
+def test_native_class_metadata_drift_blocks_handoff(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("PDS_WORKSPACE_ROOT", str(tmp_path.resolve()))
+    choice, owner, code, action, _ = _CASES[4]
+    text, evaluated, checked, launched, _ = _run(
+        tmp_path, choice, owner, code, action, "1\no\nl\nb\n",
+        change_membership_at_guard=True,
+    )
+    assert evaluated == checked == [owner]
+    assert launched == []
+    assert "Prior observation discarded." in text

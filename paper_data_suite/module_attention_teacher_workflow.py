@@ -122,7 +122,13 @@ def _current_context() -> AttentionContext | None:
                 class_ids.append(item.class_id)
             elif membership == "unverified":
                 unverified = True
-        if len(class_ids) > _MAX_CLASSES or len(class_ids) != len(set(class_ids)):
+        if (
+            len(class_ids) > _MAX_CLASSES
+            or len(class_ids) != len(set(class_ids))
+            or resolve_workspace_root() != root
+            or not selection_paths_available(root)
+            or get_active_school_year(root) != year
+        ):
             return None
         return AttentionContext(root, year, tuple(class_ids), unverified)
     except Exception:

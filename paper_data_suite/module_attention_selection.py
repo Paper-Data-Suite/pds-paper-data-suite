@@ -85,8 +85,10 @@ def _plain_path(path: Path, *, directory: bool) -> bool:
         kind = stat.S_ISDIR if directory else stat.S_ISREG
         return (
             kind(info.st_mode)
-            and not getattr(info, "st_file_attributes", 0)
-            & stat.FILE_ATTRIBUTE_REPARSE_POINT
+            and not (
+                getattr(info, "st_file_attributes", 0)
+                & stat.FILE_ATTRIBUTE_REPARSE_POINT
+            )
             and path.resolve(strict=True) == path
         )
     except (OSError, RuntimeError, ValueError):
@@ -97,13 +99,18 @@ def selection_paths_available(root: Path) -> bool:
     """Shared no-redirect boundary for active-year and class discovery."""
     try:
         year_path = school_year_state_path(root)
-        return (
+        if not (
             _plain_path(root, directory=True)
             and _plain_path(classes_dir(root), directory=True)
             and _plain_path(year_path.parent, directory=True)
-            and (not year_path.exists() or _plain_path(year_path, directory=False))
-            and not year_path.is_symlink()
-        )
+        ):
+            return False
+        try:
+            year_path.lstat()
+        except FileNotFoundError:
+            # A missing state file is handled as no active year by Core.
+            return True
+        return _plain_path(year_path, directory=False)
     except (OSError, RuntimeError, ValueError):
         return False
 
@@ -207,9 +214,7 @@ def prepare_selected_attention_scope(
         try:
             folder = class_folder(workspace_root, class_id)
             # Directories may not point at a different class or external store.
-            if (
-                not _plain_path(folder.class_dir, directory=True)
-            ):
+            if not _plain_path(folder.class_dir, directory=True):
                 return _refused("class_unavailable", owners)
         except Exception:
             return _refused("class_unavailable", owners)

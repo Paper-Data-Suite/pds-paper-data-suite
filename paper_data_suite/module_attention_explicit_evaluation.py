@@ -306,6 +306,11 @@ def evaluate_explicit_selected_attention(
             state = "metadata_unqualified"
         elif not _qualified_custody(wheelhouse, owner, custody_reader):
             state = "custody_unqualified"
+        elif _fresh_scope(
+            workspace_root, active_school_year, class_id,
+            requested_owners, scope_reader,
+        ) is None:
+            state = "scope_changed"
         else:
             try:
                 profile = _qualified_profile(
@@ -330,6 +335,11 @@ def evaluate_explicit_selected_attention(
                     wheelhouse, owner, custody_reader
                 ):
                     state = "custody_unqualified"
+                elif _fresh_scope(
+                    workspace_root, active_school_year, class_id,
+                    requested_owners, scope_reader,
+                ) is None:
+                    state = "scope_changed"
                 else:
                     state, invocation = _invoke_selected(
                         profile, before.request, owner, invoke

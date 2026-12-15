@@ -7,9 +7,11 @@ They do not create attention facts or qualify installed official wheels.
 from __future__ import annotations
 
 import hashlib
+import stat
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from pds_core.class_metadata import (
@@ -376,17 +378,19 @@ def test_class_metadata_link_refused_before_reader(
 ) -> None:
     root = _workspace(tmp_path, monkeypatch)
     metadata = selection.class_folder(root, "class_a").metadata_path
-    outside = tmp_path / "fictional_other_metadata.json"
-    outside.write_bytes(metadata.read_bytes())
-    metadata.unlink()
-    # Exercise the link-like attribute check portably without requiring
-    # a privileged Windows symlink or inspecting any external real file.
-    original = selection._plain_path
+    # Simulate Windows reporting a reparse point on the real synthetic
+    # metadata path; the actual path guard must refuse before Core reads it.
+    original = Path.lstat
 
-    def refused(path: Path, *, directory: bool) -> bool:
-        return path != metadata and original(path, directory=directory)
+    def reparse(path: Path) -> object:
+        if path == metadata:
+            return SimpleNamespace(
+                st_mode=stat.S_IFREG,
+                st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT,
+            )
+        return original(path)
 
-    monkeypatch.setattr(selection, "_plain_path", refused)
+    monkeypatch.setattr(Path, "lstat", reparse)
     monkeypatch.setattr(
         selection, "load_class_metadata_for_class",
         lambda *_: pytest.fail("unverified metadata must not be read"),
