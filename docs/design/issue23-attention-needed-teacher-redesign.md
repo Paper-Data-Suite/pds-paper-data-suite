@@ -1,8 +1,8 @@
 # Attention Needed — teacher-facing redesign
 
-**Status:** Maintainer approved December 16, 2026, following independent UX review. Implementation candidate under source qualification; not installed or accepted.  
-**Issue:** [Suite #23](https://github.com/Paper-Data-Suite/pds-paper-data-suite/issues/23), [UX rejection](https://github.com/Paper-Data-Suite/pds-paper-data-suite/issues/23#issuecomment-7788552396), [retained functional checkpoint](https://github.com/Paper-Data-Suite/pds-paper-data-suite/issues/23#issuecomment-7788643867).  
-**Parent standard:** [Teacher Experience Design Specification](teacher-experience-design-specification.md) (#51).  
+**Status:** Maintainer approved December 16, 2026, following independent UX review. Implementation candidate under source qualification; not installed or accepted.
+**Issue:** [Suite #23](https://github.com/Paper-Data-Suite/pds-paper-data-suite/issues/23), [UX rejection](https://github.com/Paper-Data-Suite/pds-paper-data-suite/issues/23#issuecomment-7788552396), [retained functional checkpoint](https://github.com/Paper-Data-Suite/pds-paper-data-suite/issues/23#issuecomment-7788643867).
+**Parent standard:** [Teacher Experience Design Specification](teacher-experience-design-specification.md) (#51).
 **Qualified predecessor (held):** `5b21bfdf31f0fad26c38a132a8847d395c9b5664` / tree `a4ded03d6fab3f079dc3f467b2f9db47c2a0da25`, wheel SHA-256 `7ef242f7523c19add455a4036abdb8ad18bf00ba4308ea2606e542d2e0913ce0`.
 
 ## 1. The teacher's job, not the software's architecture
