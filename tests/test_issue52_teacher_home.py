@@ -192,7 +192,15 @@ def test_missing_launcher_path_never_becomes_selectable() -> None:
     assert not apps[0].selectable
 
 
-def test_planned_views_do_not_open_notes_or_provider_callbacks() -> None:
+def test_planned_views_do_not_open_notes_or_provider_callbacks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from paper_data_suite import module_attention_teacher_workflow as workflow
+
+    monkeypatch.setattr(
+        workflow, "_run_evaluation",
+        lambda *args, **kwargs: pytest.fail("no evaluation without consent"),
+    )
     touched: list[str] = []
     code, text = _run(
         "7\nb\n8\nm\n9\nb\n10\nm\nq\n",
@@ -202,7 +210,8 @@ def test_planned_views_do_not_open_notes_or_provider_callbacks() -> None:
     assert touched == []
     assert "Core teacher contract unavailable" in text
     assert "No note was opened or saved" in text
-    assert "nothing is evaluated on entry" in text
+    assert "10. Attention Needed — review classroom work" in text
+    assert "Checking classroom work" not in text
 
 
 def test_home_and_help_navigation_and_eof() -> None:
