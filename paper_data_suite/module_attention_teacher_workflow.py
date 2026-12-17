@@ -30,7 +30,7 @@ from paper_data_suite.module_attention_dashboard import (
     DashboardSession,
     start_dashboard_session,
 )
-from paper_data_suite.module_attention_dashboard_view import browse_dashboard
+from paper_data_suite.module_attention_dashboard_view import _viewport, browse_dashboard
 from paper_data_suite.module_attention_installed_custody import (
     InstalledCustody,
     inspect_installed_owner,
@@ -44,6 +44,7 @@ from paper_data_suite.module_attention_selection import (
     class_year_membership,
     selection_paths_available,
 )
+from paper_data_suite.module_attention_teacher_text import wrapped
 
 _OWNERS = CLASS_ATTENTION_OWNERS
 _LABELS = ("ScoreForm", "Quillan", "Concord", "Meridian", "Portia")
@@ -332,7 +333,7 @@ def _legacy_or_unavailable(
         safe_text = format_attention_display(result.display)
     except Exception:
         output.write(
-            "Classroom results could not be displayed. No current result is available.\n"
+            "Classroom results could not be displayed. No current result.\n"
         )
         return _pause_results(input_stream, output)
     output.write("\n" + safe_text + "\n")
@@ -416,41 +417,77 @@ def run_manual_attention(
             return False
 
     while True:
-        show_header("Attention Needed")
-        output.write("\nSee what needs review in your classroom.\n")
         context = _context_observation(read_context)
         if context is None:
+            show_header("Attention Needed")
             output.write(
                 "Open a workspace and school year in PDS Core before "
                 "checking classroom work.\n"
             )
             return _pause_results(input_stream, output)
-        output.write(f"\nSchool year: {context.year}\n")
-        if context.unverified_classes:
-            output.write(
-                "Some classes are unavailable because their school year could not be "
-                "confirmed. Review their class setup in PDS Core.\n"
-            )
         if not context.classes:
+            show_header("Attention Needed")
             output.write(
                 "No classes are available for this school year. "
                 "Review class setup in PDS Core.\n"
             )
             return _pause_results(input_stream, output)
-        output.write("\nChoose a class:\n")
-        for index, class_id in enumerate(context.classes, 1):
-            output.write(f"{index}. {class_id}\n")
-        output.write("\nM. Teacher Home\nQ. Quit\nSelection: ")
-        output.flush()
-        selected = _read_selection(input_stream)
-        if selected is None or selected == "q":
-            return True
-        if selected in {"", "b", "m"}:
-            return False
-        if not selected.isdecimal() or not 1 <= int(selected) <= len(context.classes):
-            output.write("No class selected; no check was started.\n")
-            return False
-        class_id = context.classes[int(selected) - 1]
+        class_page = 0
+        class_capacity = 10
+        while True:
+            width, height = _viewport(output)
+            prefix = [
+                "", "See what needs review in your classroom.",
+                f"School year: {context.year}",
+            ]
+            if context.unverified_classes:
+                prefix.append(
+                    "Some classes are unavailable because their school year "
+                    "could not be confirmed. Review their class setup in PDS Core."
+                )
+            prefix.extend(["", "Choose a class:"])
+            overhead = len(wrapped(prefix, width)) + 8
+            row_cost = max(
+                len(wrapped([f"{index}. {name}"], width))
+                for index, name in enumerate(context.classes, 1)
+            )
+            new_capacity = max(1, min(10, (height - overhead) // row_cost))
+            if new_capacity != class_capacity:
+                class_page = class_page * class_capacity // new_capacity
+                class_capacity = new_capacity
+            pages = (len(context.classes) + class_capacity - 1) // class_capacity
+            class_page = min(class_page, pages - 1)
+            start = class_page * class_capacity
+            visible = context.classes[start:start + class_capacity]
+            lines = prefix + [
+                f"{index}. {name}" for index, name in enumerate(visible, start + 1)
+            ]
+            if pages > 1:
+                lines.append(f"Page {class_page + 1} of {pages}")
+            if class_page + 1 < pages:
+                lines.append("N. Next page")
+            if class_page > 0:
+                lines.append("P. Previous page")
+            lines.extend(["M. Teacher Home", "Q. Quit"])
+            show_header("Attention Needed")
+            output.write("\n".join(wrapped(lines, width)) + "\nSelection: ")
+            output.flush()
+            selected = _read_selection(input_stream)
+            if selected is None or selected == "q":
+                return True
+            if selected in {"", "b", "m"}:
+                return False
+            if selected in {"n", "p"}:
+                target = class_page + (1 if selected == "n" else -1)
+                if 0 <= target < pages:
+                    class_page = target
+                continue
+            if (not selected.isdecimal()
+                    or not start < int(selected) <= start + len(visible)):
+                output.write("No class selected; no check was started.\n")
+                return False
+            class_id = context.classes[int(selected) - 1]
+            break
         while True:
             show_header("Attention Needed — Choose applications")
             output.write(

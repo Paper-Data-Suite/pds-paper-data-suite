@@ -24,13 +24,13 @@ from paper_data_suite.module_attention_dashboard import (
     resize_dashboard_page,
 )
 from paper_data_suite.module_attention_teacher_text import (
-    STATUS as _STATUS,
+    STATUS,
     category_label,
-    count_text as _count_text,
+    count_text,
     details_lines,
     heading,
     overview_lines,
-    owner_name as _owner_name,
+    owner_name,
     wrapped,
 )
 from paper_data_suite.module_attention_teacher_vocabulary import (
@@ -110,25 +110,40 @@ def _show_details(
 
 
 def _choose_filter_value(
-    options: tuple[tuple[str, str], ...], *,
+    options: tuple[tuple[str, str], ...], *, title: str,
     read_choice: ReadChoice, output: TextIO, show_header: ShowHeader,
 ) -> tuple[str | None, Navigation]:
     index = 0
-    pages = max(1, (len(options) + _FILTER_PAGE_SIZE - 1) // _FILTER_PAGE_SIZE)
+    capacity = _FILTER_PAGE_SIZE
+    feedback = ""
     while True:
-        show_header("Attention Needed — Filter value")
-        start = index * _FILTER_PAGE_SIZE
-        visible = options[start:start + _FILTER_PAGE_SIZE]
+        width, height = _viewport(output)
+        # Bound wrapping without hiding any choice or the navigation.
+        row_cost = max(
+            (len(wrapped([f"5. {label}"], width)) for _, label in options),
+            default=1,
+        )
+        next_capacity = max(1, min(_FILTER_PAGE_SIZE, (height - 11) // row_cost))
+        if next_capacity != capacity:
+            index = index * capacity // next_capacity
+            capacity = next_capacity
+        pages = max(1, (len(options) + capacity - 1) // capacity)
+        index = min(index, pages - 1)
+        start = index * capacity
+        visible = options[start:start + capacity]
+        show_header(title)
+        lines = [feedback] if feedback else []
         if pages > 1:
-            output.write(f"Page {index + 1} of {pages}\n")
-        output.write("0. Any\n")
+            lines.append(f"Page {index + 1} of {pages}")
+        lines.append("0. Any")
         for position, (_, label) in enumerate(visible, 1):
-            output.write(f" {position}. {label}\n")
+            lines.append(f"{position}. {label}")
         if index + 1 < pages:
-            output.write("N. Next page\n")
+            lines.append("N. Next page")
         if index > 0:
-            output.write("P. Previous page\n")
-        output.write("B. Back\nM. Teacher Home\nQ. Quit\nSelection: ")
+            lines.append("P. Previous page")
+        lines.extend(["B. Back", "M. Teacher Home", "Q. Quit"])
+        output.write("\n".join(wrapped(lines, width)) + "\nSelection: ")
         output.flush()
         choice = read_choice()
         if choice is None or choice == "q":
@@ -143,53 +158,61 @@ def _choose_filter_value(
             target = index + (1 if choice == "n" else -1)
             if 0 <= target < pages:
                 index = target
+                feedback = ""
             else:
-                output.write("No further filter choices in that direction.\n")
+                feedback = "No further filter choices in that direction."
         elif choice.isdecimal() and 1 <= int(choice) <= len(visible):
             return visible[int(choice) - 1][0], "select"
         else:
-            output.write("Choose a listed filter value or navigation command.\n")
+            feedback = "Choose a listed filter value or navigation command."
 
 
 def _filter_menu(
     session: DashboardSession, *, read_choice: ReadChoice, output: TextIO,
     show_header: ShowHeader,
 ) -> tuple[DashboardSession, Navigation]:
-    show_header("Attention Needed — Filter")
-    output.write(
-"1. Application\n2. Kind of work\n3. Check status\n"
-        "B. Back to results\nM. Teacher Home\nQ. Quit\nSelection: "
-    )
-    output.flush()
-    choice = read_choice()
-    if choice is None or choice == "q":
-        return session, "quit"
-    if choice == "m":
-        return session, "home"
-    if choice == "1":
-        options = tuple((row.owner, row.name) for row in session.observation.rows)
-    elif choice == "2":
-        options = tuple(
-            (label, category_label(session, label))
-            for label in dashboard_categories(session)
+    while True:
+        show_header("Attention Needed — Filter items")
+        output.write(
+            "1. Application\n2. Kind of work\n3. Check status\n"
+            "B. Back to results\nM. Teacher Home\nQ. Quit\nSelection: "
         )
-    elif choice == "3":
-        options = tuple(dict.fromkeys(
-            (row.state, _STATUS[row.state]) for row in session.observation.rows
-        ))
-    else:
-        return session, "back"
-    value, destination = _choose_filter_value(
-        options, read_choice=read_choice, output=output, show_header=show_header,
-    )
-    if destination != "select":
-        return session, destination
-    return filter_dashboard(
-        session,
-        owner=value if choice == "1" else session.owner_filter,
-        category=value if choice == "2" else session.category_filter,
-        state=value if choice == "3" else session.state_filter,
-    ), "back"
+        output.flush()
+        choice = read_choice()
+        if choice is None or choice == "q":
+            return session, "quit"
+        if choice == "m":
+            return session, "home"
+        if choice == "1":
+            title = "Attention Needed — Filter by application"
+            options = tuple((row.owner, row.name) for row in session.observation.rows)
+        elif choice == "2":
+            title = "Attention Needed — Filter by kind of work"
+            options = tuple(
+                (label, category_label(session, label))
+                for label in dashboard_categories(session)
+            )
+        elif choice == "3":
+            title = "Attention Needed — Filter by check status"
+            options = tuple(dict.fromkeys(
+                (row.state, STATUS[row.state]) for row in session.observation.rows
+            ))
+        else:
+            return session, "back"
+        value, destination = _choose_filter_value(
+            options, title=title, read_choice=read_choice, output=output,
+            show_header=show_header,
+        )
+        if destination == "back":
+            continue
+        if destination != "select":
+            return session, destination
+        return filter_dashboard(
+            session,
+            owner=value if choice == "1" else session.owner_filter,
+            category=value if choice == "2" else session.category_filter,
+            state=value if choice == "3" else session.state_filter,
+        ), "back"
 
 
 def _item_detail(
@@ -198,21 +221,24 @@ def _item_detail(
     scope_current: Callable[[DashboardScope], bool],
     open_owner: OpenOwner | None,
 ) -> tuple[Navigation, bool, str]:
-    name = _owner_name(session, item.owner)
+    name = owner_name(session, item.owner)
     scope = session.observation.scope
-    show_header("Attention Needed — Review item")
-    lines = [
-        f"{scope.class_id} | {scope.year}", "", name,
-        f"{teacher_label(item.label)} ({_count_text(item)})", "", "What to do",
-        teacher_guidance(item.guidance, name),
-        "This summary does not identify individual work.", "",
-    ]
-    if open_owner is not None:
-        lines.append(f"O. Open {name}")
-    lines.extend(["B. Back to results", "M. Teacher Home", "Q. Quit"])
-    output.write("\n".join(wrapped(lines, _viewport(output)[0])) + "\nSelection: ")
-    output.flush()
+    detail_feedback = ""
     while True:
+        show_header("Attention Needed — Review item")
+        lines = [
+            f"{scope.class_id} | {scope.year}", "", name,
+            f"{teacher_label(item.label)} ({count_text(item)})", "", "What to do",
+            teacher_guidance(item.guidance, name),
+            "This summary does not identify individual work.", "",
+        ]
+        if open_owner is not None:
+            lines.append(f"O. Open {name}")
+        if detail_feedback:
+            lines.append(detail_feedback)
+        lines.extend(["B. Back to results", "M. Teacher Home", "Q. Quit"])
+        output.write("\n".join(wrapped(lines, _viewport(output)[0])) + "\nSelection: ")
+        output.flush()
         choice = read_choice()
         if choice is None or choice == "q":
             return "quit", False, ""
@@ -241,7 +267,8 @@ def _item_detail(
             if confirmed == "m":
                 return "home", False, ""
             if confirmed not in {"o", "l"}:
-                return "back", False, "Cancelled. No application launched."
+                detail_feedback = "Cancelled. No application launched."
+                continue
             if not scope_current(scope):
                 output.write(
                     "Classroom context changed. Prior observation discarded.\n"
@@ -257,8 +284,7 @@ def _item_detail(
             )
             # Return directly to stale results, not an extra menu or refresh.
             return "back", True, feedback
-        output.write("Choose a listed item-detail command.\nSelection: ")
-        output.flush()
+        detail_feedback = "Choose a listed command."
 
 
 def browse_dashboard(
@@ -370,7 +396,7 @@ def browse_dashboard(
                 return "home"
             item = resolve_dashboard_item(session, page, int(choice))
             if item is None:
-                feedback = "Item unavailable or stale. Check again or choose a visible item."
+                feedback = "Item unavailable or stale. Check again or choose an item."
                 continue
             destination, attempted, message = _item_detail(
                 session, item, read_choice=read_choice, output=output,

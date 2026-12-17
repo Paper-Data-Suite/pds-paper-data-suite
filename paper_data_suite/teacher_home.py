@@ -81,9 +81,8 @@ _WORKFLOWS: tuple[tuple[str, str, str], ...] = (
     ),
     (
         "Attention Needed",
-        "Manual class-scoped review of selected module attention. "
-        "Nothing is evaluated before you explicitly confirm.",
-        "An available application or valid provider is not evidence of zero attention.",
+        "Choose a class and check for work that needs review.",
+        "You decide when to check. Unchecked applications may still need attention.",
     ),
 )
 
@@ -394,7 +393,7 @@ def _home_screen(
     for number, (name, _, _) in enumerate(_WORKFLOWS, start=7):
         status = (
             "preview + consent-gated processing" if number == 9
-            else "manual, opt-in" if number == 10
+            else "review classroom work" if number == 10
             else "available" if (number == 7 and classroom_available)
             or (number == 8 and notes_available)
             else "not yet available"

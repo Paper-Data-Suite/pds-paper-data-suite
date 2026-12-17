@@ -40,7 +40,7 @@ _REASONS = {
     "capability_absent": "This version cannot provide an attention report.",
     "provider_failed": "Check again. Review the application if the problem continues.",
     "result_invalid": "Check again. Review the application if the problem continues.",
-    "evaluation_unavailable": "Open the application from Teacher Home to review records.",
+    "evaluation_unavailable": "Open the application from Teacher Home.",
     "scope_changed": "Choose a class and check again.",
 }
 
@@ -125,7 +125,7 @@ def overview_lines(
             session.owner_filter, session.category_filter, session.state_filter,
         )
     )
-    lines = [f"Last checked: {last_checked(observed.observed_at)}"]
+    lines = [f"Last checked: {last_checked(observed.observed_at)}", ""]
     if feedback:
         lines.append(feedback)
     if session.stale:
@@ -143,7 +143,8 @@ def overview_lines(
             lines.append("Check status: " + STATUS[session.state_filter])
     if page.items:
         lines.append(
-            "Previously reported" if session.stale else "Items to review (choose a number)"
+            "Previously reported" if session.stale
+            else "Items to review (choose a number)"
         )
         for position, item in enumerate(page.items, 1):
             prefix = "" if session.stale else f"{position}. "
@@ -157,11 +158,11 @@ def overview_lines(
     elif has_items:
         lines.append("No items match these filters.")
     elif incomplete:
-        lines.append("No items reported in checked records. Work may still need review.")
+        lines.append("No items reported in checked records. Work may remain.")
     elif complete == 0:
         lines.append("No selected application could be checked. No current result.")
     elif failed:
-        lines.append("No items reported by checked applications. Other work is unknown.")
+        lines.append("No items reported by checked apps. Other work is unknown.")
     else:
         lines.append("No items reported for review.")
     if page.page_count > 1:
