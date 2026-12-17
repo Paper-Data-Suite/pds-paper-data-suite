@@ -20,8 +20,8 @@ from paper_data_suite.module_attention_dashboard import (
     filter_dashboard,
     mark_dashboard_stale,
     move_dashboard_page,
-    resolve_dashboard_item,
     resize_dashboard_page,
+    resolve_dashboard_item,
 )
 from paper_data_suite.module_attention_teacher_text import (
     STATUS,
