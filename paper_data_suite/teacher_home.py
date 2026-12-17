@@ -696,16 +696,19 @@ def run_teacher_home(
         input_stream=input_stream, output=output, observe=observe_notes,
         refresh=refresh_notes_context,
     )
-    def attention_notes_hint() -> None:
+    def attention_notes_hint() -> str:
         current = observe_notes()
-        output.write(
-            "My Tasks — teacher-authored priorities, separate from module warnings.\n"
-        )
-        if current.available:
-            output.write("T: My Tasks (Core Notes & Tasks; workspace-wide)\n")
+        # Only one visible destination; T remains an admitted compatibility alias.
+        if current.shortcut_available:
+            line = ":notes. Notes & Tasks"
+        elif current.available:
+            line = "T. Notes & Tasks"
         else:
-            output.write("T: My Tasks — unavailable (run pds doctor).\n")
-        notes_access.show_prompt_hint(current)
+            line = "Notes & Tasks unavailable."
+        if notes_access.notice:
+            line += "\n" + notes_access.notice
+            notes_access.notice = ""
+        return line
 
     def attention_notes_choice(raw: str) -> str | None:
         if not notes_access.interactive():

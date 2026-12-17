@@ -6,6 +6,7 @@ explicit read/confirm boundaries; page and filter operations are pure.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from typing import Literal, TextIO
 
@@ -20,29 +21,18 @@ from paper_data_suite.module_attention_dashboard import (
     mark_dashboard_stale,
     move_dashboard_page,
     resolve_dashboard_item,
+    resize_dashboard_page,
+)
+from paper_data_suite.module_attention_teacher_text import (
+    STATUS as _STATUS,
+    count_text as _count_text,
+    details_lines,
+    heading,
+    overview_lines,
+    owner_name as _owner_name,
+    wrapped,
 )
 
-_STATUS = {
-    "evaluated_empty": "Evaluated: no items reported",
-    "evaluated_items": "Evaluated: attention reported",
-    "evaluated_partial": "Incomplete evaluation: attention may remain",
-    "not_evaluated": "Attention not evaluated",
-    "deferred": "Attention not evaluated — deferred for this class scope",
-    "metadata_unqualified": "registration not qualified; status remains unknown",
-    "custody_unqualified": "installed release not verified; status remains unknown",
-    "diagnosis_unqualified": (
-        "provider failed compatibility checks; status remains unknown"
-    ),
-    "capability_absent": (
-        "provider has no attention capability; status remains unknown"
-    ),
-    "scope_changed": "selected classroom context changed; status remains unknown",
-    "provider_failed": "provider failed during evaluation; status remains unknown",
-    "result_invalid": "provider returned an invalid result; status remains unknown",
-    "evaluation_unavailable": (
-        "provider could not evaluate this class; status remains unknown"
-    ),
-}
 Navigation = Literal["home", "quit", "select", "back"]
 ReadChoice = Callable[[], str | None]
 ShowHeader = Callable[[str], None]
@@ -53,85 +43,65 @@ NotesChoice = Callable[[str], str | None]
 _FILTER_PAGE_SIZE = 5
 
 
-def _count_text(item: DashboardItem) -> str:
-    return (
-        "count not supplied" if item.count is None else f"owner count: {item.count}"
-    )
+def _viewport(output: TextIO) -> tuple[int, int]:
+    try:
+        size = os.get_terminal_size(output.fileno())
+        return max(12, size.columns), max(1, size.lines)
+    except (AttributeError, OSError, ValueError):
+        return 80, 24
 
 
-def _owner_name(session: DashboardSession, owner: str) -> str:
-    return next(row.name for row in session.observation.rows if row.owner == owner)
+def _fit_page(
+    session: DashboardSession, width: int, height: int, *,
+    notes: str, feedback: str,
+) -> DashboardSession:
+    # Reserve actual header and prompt rows. Test all pages at each size,
+    # including middle-page controls; keep one stable capacity per view.
+    for size in range(5, 0, -1):
+        candidate = resize_dashboard_page(session, size)
+        pages = dashboard_page(candidate).page_count
+        for index in range(pages):
+            sample = move_dashboard_page(candidate, index)
+            page = dashboard_page(sample)
+            lines = ["Paper Data Suite", heading(sample), *overview_lines(
+                sample, page, notes=notes, feedback=feedback,
+            ), "Selection: "]
+            if len(wrapped(lines, width)) > height:
+                break
+        else:
+            return candidate
+    return resize_dashboard_page(session, 1)
 
 
 def _write_dashboard(
     session: DashboardSession, page: DashboardPage, output: TextIO,
+    *, width: int, notes: str = "", feedback: str = "",
 ) -> None:
-    observed = session.observation
-    scope = observed.scope
-    evaluated = observed.evaluated_count
-    coverage = "partial" if evaluated else "none_evaluated"
-    timestamp = observed.observed_at.strftime("%Y-%m-%d %H:%M:%S UTC")
-    output.write(
-        "\nATTENTION — read-only module reports; no actions executed\n"
-        f"Class: {scope.class_id} ({scope.year})\n"
-        f"Observation: {timestamp} (evaluation time, not academic as-of)\n"
-        f"Selected coverage: {evaluated}/{observed.selected_count} fully evaluated.\n"
-        f"Supported class coverage: {evaluated}/{observed.supported_count}.\n"
-        f"Coverage: {evaluated}/{observed.overall_count} modules evaluated "
-        f"({coverage}).\n"
-        "Not evaluated, unavailable and failed are UNKNOWN, not zero.\n"
-        "Counts are owner-supplied and are not added across modules.\n"
-    )
-    if session.stale:
-        output.write("REFRESH REQUIRED: previous observation only; not current.\n")
-    for row in observed.rows:
-        output.write(f"{row.name}: {_STATUS[row.state]}.\n")
-        if row.state == "evaluated_partial":
-            output.write("  INCOMPLETE: uninspected sources may contain more work.\n")
-            if not row.items:
-                output.write(
-                    "  No items confirmed in inspected sources; not an all-clear.\n"
-                )
-        if row.items:
-            output.write(f"  {len(row.items)} reported category row(s).\n")
-        if row.notice_count:
-            output.write(f"  {row.notice_count} owner notice(s); text not shown.\n")
-    if evaluated != observed.selected_count:
-        output.write(
-            "Evaluation was partial. Unavailable modules have not been cleared.\n"
-        )
-    filters: list[str] = []
-    if session.owner_filter is not None:
-        filters.append("owner: " + _owner_name(session, session.owner_filter))
-    if session.category_filter is not None:
-        filters.append("category: " + session.category_filter)
-    if session.state_filter is not None:
-        filters.append("state: " + _STATUS[session.state_filter])
-    output.write("\nFilters: " + ("; ".join(filters) if filters else "none") + "\n")
-    output.write(
-        f"Page {page.page_index + 1}/{page.page_count} — "
-        f"showing {page.first}–{page.last} of {page.matching_count} matching rows.\n"
-    )
-    if not page.items:
-        if any(row.items for row in observed.rows):
-            output.write(
-                "No items match these filters; source observations unchanged.\n"
-            )
-        else:
-            output.write("No confirmed category rows; see owner states above.\n")
-    for position, item in enumerate(page.items, 1):
-        output.write(
-            f" {position}. {_owner_name(session, item.owner)} — "
-            f"{item.label} ({_count_text(item)})\n"
-        )
-    remaining = page.matching_count - page.last
-    if remaining:
-        output.write(f" {remaining} additional matching row(s) on later pages.\n")
-    output.write(
-        "\n1–5: Item detail   N/P: Next/Previous page\n"
-        "F: Filter   C: Clear filters   R: Refresh   S: New selection\n"
-        "Enter / B / M: Teacher Home   Q: Quit Suite\n"
-    )
+    output.write("\n".join(wrapped(
+        overview_lines(session, page, notes=notes, feedback=feedback), width,
+    )) + "\n")
+
+
+def _show_details(
+    session: DashboardSession, *, read_choice: ReadChoice, output: TextIO,
+    show_header: ShowHeader,
+) -> Navigation:
+    show_header("Attention Needed — Check details")
+    scope = session.observation.scope
+    width, _ = _viewport(output)
+    lines = [f"{scope.class_id} | {scope.year}", *details_lines(session)]
+    output.write("\n".join(wrapped(lines, width)) + "\nSelection: ")
+    output.flush()
+    while True:
+        choice = read_choice()
+        if choice is None or choice == "q":
+            return "quit"
+        if choice == "m":
+            return "home"
+        if choice in {"", "b"}:
+            return "back"
+        output.write("Choose B, M or Q.\nSelection: ")
+        output.flush()
 
 
 def _choose_filter_value(
@@ -144,10 +114,16 @@ def _choose_filter_value(
         show_header("Attention Needed — Filter value")
         start = index * _FILTER_PAGE_SIZE
         visible = options[start:start + _FILTER_PAGE_SIZE]
-        output.write(f"Page {index + 1}/{pages}\n 0. Any\n")
+        if pages > 1:
+            output.write(f"Page {index + 1} of {pages}\n")
+        output.write("0. Any\n")
         for position, (_, label) in enumerate(visible, 1):
             output.write(f" {position}. {label}\n")
-        output.write("N/P: Next/Previous   B: Back   M: Home   Q: Quit\nSelection: ")
+        if index + 1 < pages:
+            output.write("N. Next page\n")
+        if index > 0:
+            output.write("P. Previous page\n")
+        output.write("B. Back\nM. Teacher Home\nQ. Quit\nSelection: ")
         output.flush()
         choice = read_choice()
         if choice is None or choice == "q":
@@ -176,8 +152,8 @@ def _filter_menu(
 ) -> tuple[DashboardSession, Navigation]:
     show_header("Attention Needed — Filter")
     output.write(
-        "1. Owner\n2. Category\n3. Evaluation state\n"
-        "B: Back   M: Home   Q: Quit\nSelection: "
+"1. Application\n2. Kind of work\n3. Check status\n"
+        "B. Back to results\nM. Teacher Home\nQ. Quit\nSelection: "
     )
     output.flush()
     choice = read_choice()
@@ -213,82 +189,62 @@ def _item_detail(
     output: TextIO, show_header: ShowHeader,
     scope_current: Callable[[DashboardScope], bool],
     open_owner: OpenOwner | None,
-) -> tuple[Navigation, bool]:
-    show_header("Attention Needed — Item detail")
-    output.write(
-        f"{_owner_name(session, item.owner)}\n"
-        f"{item.label} ({_count_text(item)})\n"
-        "This is an owner-reported category, not an individual work target.\n"
-        "No module action has been executed.\n"
-    )
-    if item.guidance is None:
-        output.write("Review this category in the reporting application.\n")
-    else:
-        output.write(item.guidance + "\n")
-    if open_owner is not None:
-        output.write(f"O: Open {_owner_name(session, item.owner)} application\n")
-    output.write("Enter / B: Back   M: Home   Q: Quit\nSelection: ")
-    output.flush()
+) -> tuple[Navigation, bool, str]:
+    name = _owner_name(session, item.owner)
     scope = session.observation.scope
+    show_header("Attention Needed — Review item")
+    lines = [
+        f"{scope.class_id} | {scope.year}", "", name,
+        f"{item.label} ({_count_text(item)})", "", "What to do",
+        item.guidance or f"Review this item in {name}.",
+        "This summary does not identify individual work.", "",
+    ]
+    if open_owner is not None:
+        lines.append(f"O. Open {name}")
+    lines.extend(["B. Back to results", "M. Teacher Home", "Q. Quit"])
+    output.write("\n".join(wrapped(lines, _viewport(output)[0])) + "\nSelection: ")
+    output.flush()
     while True:
         choice = read_choice()
         if choice is None or choice == "q":
-            return "quit", False
+            return "quit", False, ""
         if choice == "m":
-            return "home", False
+            return "home", False, ""
         if choice in {"", "b"}:
-            return "back", False
+            return "back", False, ""
         if choice == "o" and open_owner is not None:
             if session.stale or not scope_current(scope):
-                output.write(
-                    "Classroom context changed. Prior observation discarded.\n"
-                )
-                return "home", False
-            show_header("Attention Needed — Confirm application entry")
+                output.write("Classroom context changed. Prior observation discarded.\n")
+                return "home", False, ""
+            show_header(f"Attention Needed — Open {name}")
             output.write(
-                f"Open {_owner_name(session, item.owner)} application?\n"
-                "This opens the application, not a specific work item.\n"
-                "Select the intended class inside that application.\n"
-                "The application controls any subsequent changes.\n"
-                "L: Launch   Enter/B: Cancel   M: Home   Q: Quit\nConfirmation: "
+                f"{scope.class_id} | {scope.year}\n\n"
+                f"Open {name} at its main menu?\n"
+                f"Choose this class inside {name}.\n\n"
+                f"O. Confirm and open {name}\n"
+                "B. Cancel\nM. Teacher Home\nQ. Quit\nSelection: "
             )
             output.flush()
             confirmed = read_choice()
             if confirmed is None or confirmed == "q":
-                return "quit", False
+                return "quit", False, ""
             if confirmed == "m":
-                return "home", False
-            if confirmed != "l":
-                output.write("Cancelled. No application launched.\n")
-                return "back", False
+                return "home", False, ""
+            if confirmed not in {"o", "l"}:
+                return "back", False, "Cancelled. No application launched."
             if not scope_current(scope):
-                output.write(
-                    "Classroom context changed. Prior observation discarded.\n"
-                )
-                return "home", False
+                output.write("Classroom context changed. Prior observation discarded.\n")
+                return "home", False, ""
             try:
                 succeeded = open_owner(scope, item.owner) is True
             except (Exception, KeyboardInterrupt):
                 succeeded = False
-            show_header("Attention Needed — Application return")
-            output.write(
-                "Application returned. Refresh required before further handoff.\n"
-                if succeeded else
-                "Application unavailable or unsuccessful. No clearance implied.\n"
+            feedback = (
+                f"Returned from {name}." if succeeded else
+                f"{name} did not open or return successfully. No review is confirmed."
             )
-            output.write("Enter/B: Dashboard   M: Home   Q: Quit\nSelection: ")
-            output.flush()
-            # This is a result pause, not an action or Notes prompt.
-            while True:
-                returned = read_choice()
-                if returned is None or returned == "q":
-                    return "quit", True
-                if returned == "m":
-                    return "home", True
-                if returned in {"", "b"}:
-                    return "back", True
-                output.write("Choose Enter, B, M or Q.\nSelection: ")
-                output.flush()
+            # Return directly to stale results, not an extra menu or refresh.
+            return "back", True, feedback
         output.write("Choose a listed item-detail command.\nSelection: ")
         output.flush()
 
@@ -298,22 +254,22 @@ def browse_dashboard(
     show_header: ShowHeader, scope_current: Callable[[DashboardScope], bool],
     confirm: Callable[[DashboardScope], str | None], refresh: Refresh,
     open_owner: OpenOwner | None = None,
-    notes_hint: Callable[[], None] | None = None,
+    notes_hint: Callable[[], str] | None = None,
     notes_choice: NotesChoice | None = None,
     read_raw_choice: ReadChoice | None = None,
 ) -> Navigation:
     scope = session.observation.scope
+    feedback = ""
     while True:
         if not scope_current(scope):
             output.write("Classroom context changed. Prior observation discarded.\n")
             return "home"
-        show_header("Attention Needed — Results")
+        notes = notes_hint() if notes_hint is not None and notes_choice is not None else ""
+        width, height = _viewport(output)
+        session = _fit_page(session, width, height, notes=notes, feedback=feedback)
         page = dashboard_page(session)
-        _write_dashboard(session, page, output)
-        # Only this explicitly advertised overview menu admits Notes.
-        # Filter/detail, consent and result-pause readers are unchanged.
-        if notes_hint is not None and notes_choice is not None:
-            notes_hint()
+        show_header(heading(session))
+        _write_dashboard(session, page, output, width=width, notes=notes, feedback=feedback)
         output.write("Selection: ")
         output.flush()
         raw = read_raw_choice() if read_raw_choice is not None else read_choice()
@@ -342,10 +298,17 @@ def browse_dashboard(
                 continue
         if choice == "q":
             return "quit"
-        if choice in {"", "b", "m"}:
+        if choice in {"", "m"}:
             return "home"
-        if choice == "s":
+        if choice in {"b", "s"}:
             return "select"
+        if choice == "d":
+            destination = _show_details(
+                session, read_choice=read_choice, output=output, show_header=show_header,
+            )
+            if destination in {"home", "quit"}:
+                return destination
+            continue
         if choice in {"n", "p"}:
             target = page.page_index + (1 if choice == "n" else -1)
             if 0 <= target < page.page_count:
@@ -368,7 +331,7 @@ def browse_dashboard(
             if confirmed == "m":
                 return "home"
             if confirmed != "e":
-                output.write("Cancelled. No attention evaluation started.\n")
+                feedback = "Cancelled. No new check was started."
                 continue
             session = mark_dashboard_stale(session)
             fresh, scope_refused = refresh(scope)
@@ -378,9 +341,10 @@ def browse_dashboard(
                 )
                 return "home"
             if fresh is None:
-                output.write("Refresh failed. Previous observation is not current.\n")
+                feedback = "Check failed. No new results are available."
             else:
                 session = fresh
+                feedback = ""
         elif choice.isdecimal():
             if not scope_current(scope):
                 output.write(
@@ -393,13 +357,15 @@ def browse_dashboard(
                     "Item unavailable or stale; refresh or choose a visible row.\n"
                 )
                 continue
-            destination, attempted = _item_detail(
+            destination, attempted, message = _item_detail(
                 session, item, read_choice=read_choice, output=output,
                 show_header=show_header, scope_current=scope_current,
                 open_owner=open_owner,
             )
             if attempted:
                 session = mark_dashboard_stale(session)
+            if message:
+                feedback = message
             if destination in {"home", "quit"}:
                 return destination
         else:

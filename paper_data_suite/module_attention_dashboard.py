@@ -233,6 +233,7 @@ class DashboardSession:
     state_filter: str | None = None
     page_index: int = 0
     stale: bool = False
+    page_size: int = PAGE_SIZE
     _token: object = field(default_factory=object, repr=False, compare=False)
 
 
@@ -339,11 +340,14 @@ def _matching(session: DashboardSession) -> tuple[DashboardItem, ...]:
 def dashboard_page(session: DashboardSession) -> DashboardPage:
     """At most PAGE_SIZE items, stable ordering, no hidden terminal tail."""
     matched = _matching(session)
-    page_count = max(1, (len(matched) + PAGE_SIZE - 1) // PAGE_SIZE)
+    size = session.page_size
+    if type(size) is not int or not 1 <= size <= PAGE_SIZE:
+        raise ValueError("invalid_dashboard_page_size")
+    page_count = max(1, (len(matched) + size - 1) // size)
     if type(session.page_index) is not int or not 0 <= session.page_index < page_count:
         raise ValueError("invalid_dashboard_page")
-    start = session.page_index * PAGE_SIZE
-    items = matched[start:start + PAGE_SIZE]
+    start = session.page_index * size
+    items = matched[start:start + size]
     return DashboardPage(
         items, len(matched), session.page_index, page_count,
         start + 1 if items else 0, start + len(items), session._token,
@@ -391,6 +395,19 @@ def move_dashboard_page(session: DashboardSession, page_index: int) -> Dashboard
     ):
         raise ValueError("invalid_dashboard_page")
     return replace(session, page_index=page_index, _token=object())
+
+
+def resize_dashboard_page(session: DashboardSession, size: int) -> DashboardSession:
+    """Change only the view; preserve the old first item's vicinity."""
+    if type(size) is not int or not 1 <= size <= PAGE_SIZE:
+        raise ValueError("invalid_dashboard_page_size")
+    if size == session.page_size:
+        return session
+    first = dashboard_page(session).first
+    return replace(
+        session, page_size=size, page_index=max(0, first - 1) // size,
+        _token=object(),
+    )
 
 
 def mark_dashboard_stale(session: DashboardSession) -> DashboardSession:

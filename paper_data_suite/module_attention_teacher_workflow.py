@@ -236,7 +236,7 @@ def _unavailable_owner_reasons(
 
 def _pause_results(input_stream: TextIO, output: TextIO) -> bool:
     """Keep the report visible until the teacher leaves this screen."""
-    output.write("\nEnter / B / M: Teacher Home   Q: Quit Suite\nSelection: ")
+    output.write("\nM. Teacher Home\nQ. Quit\nSelection: ")
     output.flush()
     choice = _read_selection(input_stream)
     return choice is None or choice == "q"
@@ -265,12 +265,13 @@ def _confirm(
     show_header: Callable[[str], None],
 ) -> str | None:
     labels = ", ".join(_LABELS[_OWNERS.index(owner)] for owner in scope.owners)
-    show_header("Attention Needed — Confirm")
+    show_header("Attention Needed — Check classroom work")
     output.write(
-        f"\nReview: {scope.year} / {scope.class_id} / {labels}\n"
-        "This will read the selected classroom's module records.\n"
-        "Type E to evaluate once; Enter or B cancels.\n"
-        "M: Teacher Home   Q: Quit Suite\nConfirmation: "
+        f"{scope.class_id} | {scope.year}\n\n"
+        f"Check {labels}?\n"
+        "This reads classroom records without changing them.\n"
+        "It may take a moment.\n\n"
+        "E. Check now\nB. Cancel\nM. Teacher Home\nQ. Quit\nSelection: "
     )
     output.flush()
     return _read_selection(input_stream)
@@ -282,7 +283,7 @@ def _run_evaluation(
 ) -> AttentionRun:
     if not _scope_current(scope, read_context):
         return AttentionRun("scope_refused")
-    output.write("\nChecking selected modules...\n")
+    output.write("\nChecking classroom work in the selected applications...\n")
     output.flush()
     try:
         result = evaluate(scope.root, scope.year, scope.class_id, scope.owners)
@@ -359,7 +360,7 @@ def run_manual_attention(
     evaluate: AttentionEvaluator = _evaluate,
     owner_launch: OwnerLaunch | None = None,
     custody_reader: CustodyReader = inspect_installed_owner,
-    notes_hint: Callable[[], None] | None = None,
+    notes_hint: Callable[[], str] | None = None,
     notes_choice: Callable[[str], str | None] | None = None,
 ) -> bool:
     """One explicit selection at a time; True means leave Suite."""
@@ -418,34 +419,29 @@ def run_manual_attention(
 
     while True:
         show_header("Attention Needed")
-        output.write(
-            "\nManual class review — nothing is evaluated on entry.\n"
-            "Select a class and module. Confirm only when you want to read\n"
-            "that class's attention status. No module actions will be run.\n\n"
-        )
+        output.write("\nSee what needs review in your classroom.\n")
         context = _context_observation(read_context)
         if context is None:
             output.write(
-                "No usable current Core school year and class list.\n"
-                "Open your workspace and school year in Core first.\n"
+                "Open a workspace and school year in PDS Core before checking classroom work.\n"
             )
-            return False
-        output.write(f"School year: {context.year}\n")
+            return _pause_results(input_stream, output)
+        output.write(f"\nSchool year: {context.year}\n")
         if context.unverified_classes:
             output.write(
-                "Some classrooms are not listed because their school year "
-                "could not be verified. Review their class setup in Core.\n"
+                "Some classes are unavailable because their school year could not be "
+                "confirmed. Review their class setup in PDS Core.\n"
             )
         if not context.classes:
             output.write(
-                "No verified classrooms for this school year. "
-                "No attention evaluation started.\n"
+                "No classes are available for this school year. "
+                "Review class setup in PDS Core.\n"
             )
-            return False
-        output.write("Class:\n")
+            return _pause_results(input_stream, output)
+        output.write("\nChoose a class:\n")
         for index, class_id in enumerate(context.classes, 1):
-            output.write(f" {index}. {class_id}\n")
-        output.write(" B. Cancel   M. Home   Q. Quit\nSelection: ")
+            output.write(f"{index}. {class_id}\n")
+        output.write("\nM. Teacher Home\nQ. Quit\nSelection: ")
         output.flush()
         selected = _read_selection(input_stream)
         if selected is None or selected == "q":
@@ -453,51 +449,64 @@ def run_manual_attention(
         if selected in {"", "b", "m"}:
             return False
         if not selected.isdecimal() or not 1 <= int(selected) <= len(context.classes):
-            output.write("No class selected; no evaluation started.\n")
+            output.write("No class selected; no check was started.\n")
             return False
         class_id = context.classes[int(selected) - 1]
-        show_header("Attention Needed — Select Module")
-        output.write(
-            f"\nClass: {class_id} ({context.year})\n"
-            "\nModule:\n 1. ScoreForm\n 2. Quillan\n 3. Concord\n"
-            " 4. All three (ScoreForm, Quillan, Concord)\n"
-            " 5. Meridian\n 6. Portia\n 7. All five class providers\n"
-            " Vitrine: not available for class-scoped attention.\n"
-            " B. Cancel   M. Home   Q. Quit\nSelection: "
-        )
-        output.flush()
-        owner_choice = _read_selection(input_stream)
-        if owner_choice is None or owner_choice == "q":
-            return True
-        if owner_choice in {"", "b", "m"}:
-            return False
-        if owner_choice not in _CHOICES:
-            output.write("No module selected; no evaluation started.\n")
-            return False
-        owners = _CHOICES[owner_choice]
-        scope = DashboardScope(context.root, context.year, class_id, owners)
-        confirmed = confirm(scope)
-        if confirmed is None or confirmed == "q":
-            return True
-        if confirmed != "e":
-            output.write("Cancelled. No attention evaluation started.\n")
-            return False
-        result = run(scope)
-        session = _new_session(result, scope)
-        if session is None:
-            return _legacy_or_unavailable(
-                result, owners, input_stream=input_stream,
-                output=output, show_header=show_header,
+        while True:
+            show_header("Attention Needed — Choose applications")
+            output.write(
+                f"{class_id} | {context.year}\n\n"
+                "Which applications would you like to check?\n\n"
+                "1. ScoreForm — answer-sheet assessments\n"
+                "2. Quillan — written work and feedback\n"
+                "3. Concord — group activities\n"
+                "4. Assessment, writing and group work\n"
+                "   (ScoreForm, Quillan and Concord)\n"
+                "5. Meridian — grades and reporting\n"
+                "6. Portia — student support\n"
+                "7. All five classroom applications\n\n"
+                "Vitrine is not yet supported in Attention Needed.\n\n"
+                "B. Back to classes\nM. Teacher Home\nQ. Quit\nSelection: "
             )
-        destination = browse_dashboard(
-            session, read_choice=lambda: _read_selection(input_stream),
-            output=output, show_header=show_header,
-            scope_current=lambda scope: _scope_current(scope, read_context),
-            confirm=confirm, refresh=refresh,
-            open_owner=open_owner if owner_launch is not None else None,
-            notes_hint=notes_hint, notes_choice=notes_choice,
-            read_raw_choice=lambda: _read_selection(input_stream, raw=True),
-        )
-        if destination == "select":
-            continue
-        return destination == "quit"
+            output.flush()
+            owner_choice = _read_selection(input_stream)
+            if owner_choice is None or owner_choice == "q":
+                return True
+            if owner_choice == "m":
+                return False
+            if owner_choice in {"", "b"}:
+                break
+            if owner_choice not in _CHOICES:
+                output.write("No application selected; no check was started.\n")
+                return False
+            owners = _CHOICES[owner_choice]
+            scope = DashboardScope(context.root, context.year, class_id, owners)
+            confirmed = confirm(scope)
+            if confirmed is None or confirmed == "q":
+                return True
+            if confirmed == "m":
+                return False
+            if confirmed != "e":
+                output.write("Cancelled. No new check was started.\n")
+                if confirmed in {"", "b"}:
+                    continue
+                return False
+            result = run(scope)
+            session = _new_session(result, scope)
+            if session is None:
+                return _legacy_or_unavailable(
+                    result, owners, input_stream=input_stream,
+                    output=output, show_header=show_header,
+                )
+            destination = browse_dashboard(
+                session, read_choice=lambda: _read_selection(input_stream),
+                output=output, show_header=show_header,
+                scope_current=lambda scope: _scope_current(scope, read_context),
+                confirm=confirm, refresh=refresh,
+                open_owner=open_owner if owner_launch is not None else None,
+                notes_hint=notes_hint, notes_choice=notes_choice,
+                read_raw_choice=lambda: _read_selection(input_stream, raw=True),
+            )
+            if destination == "select":
+                break
+            return destination == "quit"
