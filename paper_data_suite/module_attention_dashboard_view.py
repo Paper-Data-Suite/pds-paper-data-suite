@@ -25,12 +25,17 @@ from paper_data_suite.module_attention_dashboard import (
 )
 from paper_data_suite.module_attention_teacher_text import (
     STATUS as _STATUS,
+    category_label,
     count_text as _count_text,
     details_lines,
     heading,
     overview_lines,
     owner_name as _owner_name,
     wrapped,
+)
+from paper_data_suite.module_attention_teacher_vocabulary import (
+    teacher_guidance,
+    teacher_label,
 )
 
 Navigation = Literal["home", "quit", "select", "back"]
@@ -164,7 +169,10 @@ def _filter_menu(
     if choice == "1":
         options = tuple((row.owner, row.name) for row in session.observation.rows)
     elif choice == "2":
-        options = tuple((label, label) for label in dashboard_categories(session))
+        options = tuple(
+            (label, category_label(session, label))
+            for label in dashboard_categories(session)
+        )
     elif choice == "3":
         options = tuple(dict.fromkeys(
             (row.state, _STATUS[row.state]) for row in session.observation.rows
@@ -195,8 +203,8 @@ def _item_detail(
     show_header("Attention Needed — Review item")
     lines = [
         f"{scope.class_id} | {scope.year}", "", name,
-        f"{item.label} ({_count_text(item)})", "", "What to do",
-        item.guidance or f"Review this item in {name}.",
+        f"{teacher_label(item.label)} ({_count_text(item)})", "", "What to do",
+        teacher_guidance(item.guidance, name),
         "This summary does not identify individual work.", "",
     ]
     if open_owner is not None:
@@ -214,7 +222,9 @@ def _item_detail(
             return "back", False, ""
         if choice == "o" and open_owner is not None:
             if session.stale or not scope_current(scope):
-                output.write("Classroom context changed. Prior observation discarded.\n")
+                output.write(
+                    "Classroom context changed. Prior observation discarded.\n"
+                )
                 return "home", False, ""
             show_header(f"Attention Needed — Open {name}")
             output.write(
@@ -233,7 +243,9 @@ def _item_detail(
             if confirmed not in {"o", "l"}:
                 return "back", False, "Cancelled. No application launched."
             if not scope_current(scope):
-                output.write("Classroom context changed. Prior observation discarded.\n")
+                output.write(
+                    "Classroom context changed. Prior observation discarded.\n"
+                )
                 return "home", False, ""
             try:
                 succeeded = open_owner(scope, item.owner) is True
@@ -264,12 +276,16 @@ def browse_dashboard(
         if not scope_current(scope):
             output.write("Classroom context changed. Prior observation discarded.\n")
             return "home"
-        notes = notes_hint() if notes_hint is not None and notes_choice is not None else ""
+        notes = (
+            notes_hint() if notes_hint is not None and notes_choice is not None else ""
+        )
         width, height = _viewport(output)
         session = _fit_page(session, width, height, notes=notes, feedback=feedback)
         page = dashboard_page(session)
         show_header(heading(session))
-        _write_dashboard(session, page, output, width=width, notes=notes, feedback=feedback)
+        _write_dashboard(
+            session, page, output, width=width, notes=notes, feedback=feedback,
+        )
         output.write("Selection: ")
         output.flush()
         raw = read_raw_choice() if read_raw_choice is not None else read_choice()
@@ -304,7 +320,8 @@ def browse_dashboard(
             return "select"
         if choice == "d":
             destination = _show_details(
-                session, read_choice=read_choice, output=output, show_header=show_header,
+                session, read_choice=read_choice, output=output,
+                show_header=show_header,
             )
             if destination in {"home", "quit"}:
                 return destination
@@ -314,7 +331,7 @@ def browse_dashboard(
             if 0 <= target < page.page_count:
                 session = move_dashboard_page(session, target)
             else:
-                output.write("No further results page in that direction.\n")
+                feedback = "No further page in that direction."
         elif choice == "c":
             session = filter_dashboard(session)
         elif choice == "f":
@@ -353,9 +370,7 @@ def browse_dashboard(
                 return "home"
             item = resolve_dashboard_item(session, page, int(choice))
             if item is None:
-                output.write(
-                    "Item unavailable or stale; refresh or choose a visible row.\n"
-                )
+                feedback = "Item unavailable or stale. Check again or choose a visible item."
                 continue
             destination, attempted, message = _item_detail(
                 session, item, read_choice=read_choice, output=output,
@@ -369,4 +384,4 @@ def browse_dashboard(
             if destination in {"home", "quit"}:
                 return destination
         else:
-            output.write("Choose a listed dashboard command.\n")
+            feedback = "Choose a listed command."

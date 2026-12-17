@@ -324,17 +324,15 @@ def _legacy_or_unavailable(
         or result.code not in {"selected_evaluated", "selected_partial"}
     ):
         output.write(
-            "Attention evaluation unavailable or installation unqualified.\n"
-            "Check the official Core and module installation; "
-            "no empty/clear result is implied.\n"
+            "Classroom work could not be checked. No current result is available.\n"
+            "Check your classroom selection or application installation.\n"
         )
         return _pause_results(input_stream, output)
     try:
         safe_text = format_attention_display(result.display)
     except Exception:
         output.write(
-            "Attention results could not be displayed safely. "
-            "No clear status is implied.\n"
+            "Classroom results could not be displayed. No current result is available.\n"
         )
         return _pause_results(input_stream, output)
     output.write("\n" + safe_text + "\n")
@@ -423,7 +421,8 @@ def run_manual_attention(
         context = _context_observation(read_context)
         if context is None:
             output.write(
-                "Open a workspace and school year in PDS Core before checking classroom work.\n"
+                "Open a workspace and school year in PDS Core before "
+                "checking classroom work.\n"
             )
             return _pause_results(input_stream, output)
         output.write(f"\nSchool year: {context.year}\n")
