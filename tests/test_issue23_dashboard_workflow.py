@@ -220,4 +220,4 @@ def test_scope_changes_before_consent_refuse_provider_call(tmp_path: Path) -> No
         read_context=lambda: next(contexts), evaluate=evaluate,
     )
     assert not calls
-    assert "Checking classroom work in the selected applications" not in output.getvalue()
+    assert "Checking classroom work" not in output.getvalue()

@@ -794,7 +794,10 @@ def test_dashboard_notes_preserve_filtered_second_page_and_counts(
     assert evaluations == ["fictional_class"]
     assert len(visits) == 1
     assert parsed == ([entry + "\n"] if entry != "t" else [])
-    views = text.split("Attention Needed — fictional_class | 2026-2027")[1:]
+    views = [
+        view.split("Selection: ", 1)[0]
+        for view in text.split("Attention Needed — fictional_class | 2026-2027")[1:]
+    ]
     assert sum("Page 2 of 2" in view for view in views) == 2
     assert text.count("Application: Portia") == 3
     assert text.count("Overdue Support Process reviews (1 reported)") == 2

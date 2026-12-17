@@ -482,8 +482,10 @@ def run_manual_attention(
                 if 0 <= target < pages:
                     class_page = target
                 continue
-            if (not selected.isdecimal()
-                    or not start < int(selected) <= start + len(visible)):
+            if (
+                not selected.isdecimal()
+                or not start < int(selected) <= start + len(visible)
+            ):
                 output.write("No class selected; no check was started.\n")
                 return False
             class_id = context.classes[int(selected) - 1]

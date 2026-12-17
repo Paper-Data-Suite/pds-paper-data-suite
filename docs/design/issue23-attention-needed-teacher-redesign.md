@@ -1,6 +1,6 @@
 # Attention Needed — teacher-facing redesign
 
-**Status:** Revised design for maintainer review, incorporating Gemini's independent review (December 16, 2026); not implemented or qualified.  
+**Status:** Maintainer approved December 16, 2026, following independent UX review. Implementation candidate under source qualification; not installed or accepted.  
 **Issue:** [Suite #23](https://github.com/Paper-Data-Suite/pds-paper-data-suite/issues/23), [UX rejection](https://github.com/Paper-Data-Suite/pds-paper-data-suite/issues/23#issuecomment-7788552396), [retained functional checkpoint](https://github.com/Paper-Data-Suite/pds-paper-data-suite/issues/23#issuecomment-7788643867).  
 **Parent standard:** [Teacher Experience Design Specification](teacher-experience-design-specification.md) (#51).  
 **Qualified predecessor (held):** `5b21bfdf31f0fad26c38a132a8847d395c9b5664` / tree `a4ded03d6fab3f079dc3f467b2f9db47c2a0da25`, wheel SHA-256 `7ef242f7523c19add455a4036abdb8ad18bf00ba4308ea2606e542d2e0913ce0`.
@@ -356,7 +356,7 @@ The full set of 72 released category labels is reviewed in Appendix A. The propo
 | U08 | One new exact candidate wheel after source PASS; minimal coordinated Lab admission reusing verified baselines/guards/companion wheels, no production access, no repeated successful fixture generation. New UI evidence from both native devices. Complete all five real application handoffs (verify expected MRU and actual entry/return), prior year, Portia recovery, My Tasks exact readback, no unrelated writes. |
 | U09 | Maintainer approves teacher-facing usability (not just mechanical PASS) before G03/T17/G06 disposition. No promotion, normal install, standard CI or merge before applicable gates and approval. |
 
-Do not repeat old UI merely to satisfy a test matrix. Preserve previous evidence with exact predecessor identity. New candidate has its own source/wheel/installed evidence. A single bounded operator round per device after representative source-generated transcripts are reviewed. If a failure occurs, preserve successful evidence and only rerun affected witnesses when rigorously equivalent. No real data, no changed owner pins, no hosted heavy CI. The current document is the review artifact: no product code or runtime changes.
+Do not repeat old UI merely to satisfy a test matrix. Preserve previous evidence with exact predecessor identity. New candidate has its own source/wheel/installed evidence. A single bounded operator round per device after representative source-generated transcripts are reviewed. If a failure occurs, preserve successful evidence and only rerun affected witnesses when rigorously equivalent. No real data, no changed owner pins, no hosted heavy CI. The approved design is the implementation contract. Source changes are now on the development candidate; the prior runtime remains held until new qualification.
 
 ## 6. Independent review disposition
 
@@ -465,3 +465,7 @@ The two columns follow the exact literal table order of the predecessor. These a
 | Support Process reviews overdue | Overdue Support Process reviews |
 | Support Process dependencies need review | Support Process dependencies to review |
 
+
+## 7. Implementation disposition
+
+The approved correction uses a separate fixed teacher vocabulary over admitted labels and guidance; the release-reviewed admission tables remain unchanged. The literal wording review preserves answer-sheet attempts, publication manifests, withdrawn publications, native mapping, accepted planning reviews, and broad recovery scopes. One visible `:notes` entry is preferred; if the existing Core parser is unavailable but the admitted menu works, show `T. Notes & Tasks` as the single safe fallback. The legacy injected preview adapter is retained for compatibility; normal dashboard failure uses plain language. The actual source screen generator is `tests/test_issue23_teacher_ux.py::test_emit_source_generated_screen_specimens`; the viewport, resize, privacy, and direct-navigation tests are separate witnesses. No new wheel, native admission, or production access is authorized by this source checkpoint.

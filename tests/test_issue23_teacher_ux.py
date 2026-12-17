@@ -123,7 +123,9 @@ def _screens(
     return result
 
 
-@pytest.mark.parametrize("scenario", ["empty", "positive", "mixed", "failure", "recovery"])
+@pytest.mark.parametrize(
+    "scenario", ["empty", "positive", "mixed", "failure", "recovery"],
+)
 @pytest.mark.parametrize("width,height", [(80, 24), (120, 40)])
 def test_actual_renderer_fits_terminal_and_keeps_commands(
     tmp_path: Path, scenario: str, width: int, height: int,
@@ -189,7 +191,7 @@ def test_long_validated_text_is_not_truncated(tmp_path: Path) -> None:
     lines = wrapped(["Paper Data Suite", heading(fitted),
                      *overview_lines(fitted, page, notes=NOTES)], 60)
     assert max(map(len, lines)) <= 60
-    assert "".join(lines).count("a" * 20) >= 2
+    assert "a" * 64 in "".join(lines).replace(" ", "")
     assert "M. Teacher Home" in lines
 
 

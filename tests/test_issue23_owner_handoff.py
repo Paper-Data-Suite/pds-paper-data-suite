@@ -56,7 +56,6 @@ from paper_data_suite.module_attention_projection import (
     AttentionModuleRow,
     AttentionProjection,
 )
-
 from paper_data_suite.module_attention_teacher_vocabulary import teacher_guidance
 
 _CASES = (

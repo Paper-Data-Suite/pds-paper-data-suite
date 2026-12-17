@@ -91,13 +91,34 @@ def _show_details(
     session: DashboardSession, *, read_choice: ReadChoice, output: TextIO,
     show_header: ShowHeader,
 ) -> Navigation:
-    show_header("Attention Needed — Check details")
     scope = session.observation.scope
-    width, _ = _viewport(output)
-    lines = [f"{scope.class_id} | {scope.year}", *details_lines(session)]
-    output.write("\n".join(wrapped(lines, width)) + "\nSelection: ")
-    output.flush()
+    index = 0
+    capacity = 1
+    feedback = ""
     while True:
+        width, height = _viewport(output)
+        prefix = wrapped([f"{scope.class_id} | {scope.year}"], width)
+        content = wrapped(details_lines(session)[:-3], width)
+        new_capacity = max(1, height - len(prefix) - 10)
+        if capacity != new_capacity:
+            index = index * capacity // new_capacity
+            capacity = new_capacity
+        pages = max(1, (len(content) + capacity - 1) // capacity)
+        index = min(index, pages - 1)
+        start = index * capacity
+        lines = prefix + content[start:start + capacity]
+        if pages > 1:
+            lines.append(f"Page {index + 1} of {pages}")
+        if index + 1 < pages:
+            lines.append("N. Next page")
+        if index > 0:
+            lines.append("P. Previous page")
+        if feedback:
+            lines.append(feedback)
+        lines.extend(["B. Back to results", "M. Teacher Home", "Q. Quit"])
+        show_header("Attention Needed — Check details")
+        output.write("\n".join(wrapped(lines, width)) + "\nSelection: ")
+        output.flush()
         choice = read_choice()
         if choice is None or choice == "q":
             return "quit"
@@ -105,8 +126,15 @@ def _show_details(
             return "home"
         if choice in {"", "b"}:
             return "back"
-        output.write("Choose B, M or Q.\nSelection: ")
-        output.flush()
+        if choice in {"n", "p"}:
+            target = index + (1 if choice == "n" else -1)
+            if 0 <= target < pages:
+                index = target
+                feedback = ""
+            else:
+                feedback = "No further page in that direction."
+        else:
+            feedback = "Choose a listed command."
 
 
 def _choose_filter_value(
