@@ -165,7 +165,6 @@ Items to review
 1. ScoreForm — Results to register as Academic Work (1 reported)
 2. Meridian — Replacement reporting snapshot to select (1 reported)
    Check incomplete
-
 3 of 5 selected applications checked completely.
 No items reported: Concord, Portia
 Incomplete: Meridian
@@ -179,7 +178,6 @@ D. Check details
 B. Choose another class or application
 M. Teacher Home
 Q. Quit
-
 Selection:
 ```
 
@@ -276,28 +274,25 @@ After the process returns, go directly to the stale overview (Screen J). Display
 
 ```text
 Paper Data Suite
-Attention Needed
-lab_class_1 | 2026-2027
+Attention Needed — lab_class_1 | 2026-2027
 Last checked: Dec 16, 2026, 5:54 PM (UTC-05:00)
 
 Returned from Quillan.
 These results may be out of date. Check again before opening an app.
 
 Previously reported
-Quillan — Submissions to check for minimum requirements
-   3 reported
-
-Quillan was checked. Four other classroom applications
-were not checked.
+Quillan — Submissions to check for minimum requirements (3 reported)
+Quillan was checked.
+Not checked: ScoreForm, Concord, Meridian, Portia
 Vitrine is not yet supported in Attention Needed.
 
+F. Filter items
 R. Check again
 D. Check details
 :notes. Notes & Tasks
 B. Choose another class or application
 M. Teacher Home
 Q. Quit
-
 Selection:
 ```
 
