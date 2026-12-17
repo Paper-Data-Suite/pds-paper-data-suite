@@ -794,12 +794,13 @@ def test_dashboard_notes_preserve_filtered_second_page_and_counts(
     assert evaluations == ["fictional_class"]
     assert len(visits) == 1
     assert parsed == ([entry + "\n"] if entry != "t" else [])
-    assert text.count("Page 2/2 — showing 6–6 of 6 matching rows.") == 2
-    assert text.count("Filters: owner: Portia") == 3
-    assert text.count("Support Process reviews overdue (owner count: 1)") == 2
+    views = text.split("Attention Needed — fictional_class | 2026-2027")[1:]
+    assert sum("Page 2 of 2" in view for view in views) == 2
+    assert text.count("Application: Portia") == 3
+    assert text.count("Overdue Support Process reviews (1 reported)") == 2
     assert "Durability: committed" in text
-    assert "REFRESH REQUIRED" not in text
-    assert "My Tasks — teacher-authored priorities" in text
+    assert "Results may be out of date." not in text
+    assert ":notes. Notes & Tasks" in text
     assert visits[0] not in text
 
 
@@ -812,7 +813,7 @@ def test_dashboard_notes_honor_core_destination(
     )
     assert evaluations == ["fictional_class"]
     assert len(visits) == 1
-    assert text.count("Attention Needed — Results") == 1
+    assert text.count("Attention Needed — fictional_class | 2026-2027") == 1
     assert text.count("Paper Data Suite\nTeacher Home\n") == (
         2 if exit_kind is Exit.MAIN_MENU else 1
     )
@@ -827,7 +828,7 @@ def test_dashboard_notes_changed_year_discards_observation(
     assert evaluations == ["fictional_class"]
     assert len(visits) == 1
     assert "Classroom context changed. Prior observation discarded." in text
-    assert text.count("Attention Needed — Results") == 1
+    assert text.count("Attention Needed — fictional_class | 2026-2027") == 1
 
 
 @pytest.mark.parametrize("choices", [
@@ -854,7 +855,7 @@ def test_dashboard_redirected_input_does_not_open_notes(
         terminal=False,
     )
     assert visits == parsed == []
-    assert "My Tasks — teacher-authored priorities" not in text
+    assert ":notes. Notes & Tasks" not in text
 
 
 @pytest.mark.parametrize("entry", ["t", ":notes"])
@@ -868,7 +869,7 @@ def test_dashboard_unavailable_notes_preserves_observation(
     assert evaluations == ["fictional_class"]
     assert visits == parsed == []
     assert "unavailable" in text
-    assert text.count("Attention Needed — Results") == 2
+    assert text.count("Attention Needed — fictional_class | 2026-2027") == 2
 
 
 def test_dashboard_core_parser_refusal_never_visits(

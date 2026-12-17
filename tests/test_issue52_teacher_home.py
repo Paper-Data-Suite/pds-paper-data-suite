@@ -145,7 +145,7 @@ def test_home_shows_exact_six_approved_apps_and_accurate_status() -> None:
     code, text = _run("q\n")
     assert code == 0
     assert "Notes & Tasks — not yet available" in text
-    assert "Attention Needed — manual, opt-in" in text
+    assert "Attention Needed — review classroom work" in text
     assert "Recent Applications" in text
 
 

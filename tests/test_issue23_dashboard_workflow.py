@@ -104,13 +104,13 @@ def test_six_category_rows_reachable_without_repeat_evaluation(
     text, calls, quit_home = _journey(tmp_path, "1\n6\ne\nn\n1\nb\np\n\n")
     assert calls == [("fictional_a", ("portia",))]
     assert not quit_home
-    assert "Coverage: 1/6 modules evaluated (partial)" in text
-    assert "Selected coverage: 1/1 fully evaluated" in text
-    assert "Page 1/2 — showing 1–5 of 6 matching rows" in text
-    assert "Page 2/2 — showing 6–6 of 6 matching rows" in text
-    assert "Support Process reviews overdue (owner count: 1)" in text
-    assert "Attention Needed — Item detail" in text
-    assert "Vitrine: Attention not evaluated — deferred" in text
+    assert "Portia checked." in text
+    assert "Not checked: ScoreForm, Quillan, Concord, Meridian" in text
+    assert "Page 1 of 2" in text
+    assert "Page 2 of 2" in text
+    assert "Overdue Support Process reviews (1 reported)" in text
+    assert "Attention Needed — Review item" in text
+    assert "Vitrine is not yet supported in Attention Needed." in text
     assert "portia_support_process_review_overdue" not in text
     assert str(tmp_path) not in text
 
@@ -120,20 +120,21 @@ def test_filter_and_reset_do_not_invoke_owner(tmp_path: Path) -> None:
         tmp_path, "1\n6\ne\nf\n1\n1\nc\nf\n2\nn\n1\nc\n\n",
     )
     assert len(calls) == 1
-    assert "No items match these filters; source observations unchanged." in text
-    assert "Filters: owner: ScoreForm" in text
-    assert "Filters: category: Support Process reviews overdue" in text
-    assert "showing 1–1 of 1 matching rows" in text
-    assert "Filters: none" in text
+    assert "No items match these filters." in text
+    assert "Application: ScoreForm" in text
+    assert "Kind of work: Overdue Support Process reviews" in text
+    assert "Overdue Support Process reviews (1 reported)" in text
+    final = text.rsplit("Attention Needed — fictional_a | 2026-2027", 1)[1]
+    assert "Kind of work:" not in final and "C. Clear filters" not in final
 
 
 def test_state_filter_does_not_hide_coverage(tmp_path: Path) -> None:
     text, calls, _ = _journey(tmp_path, "1\n6\ne\nf\n3\n1\n\n")
     assert len(calls) == 1
-    assert "Filters: state: Attention not evaluated" in text
-    assert "showing 0–0 of 0 matching rows" in text
-    assert "Selected coverage: 1/1 fully evaluated" in text
-    assert "Portia: Evaluated: attention reported" in text
+    assert "Check status: Not checked" in text
+    assert "No items match these filters." in text
+    assert "Portia checked." in text
+    assert "Not checked: ScoreForm, Quillan, Concord, Meridian" in text
 
 
 def test_refresh_requires_new_confirmation_and_replaces_counts(
@@ -141,9 +142,9 @@ def test_refresh_requires_new_confirmation_and_replaces_counts(
 ) -> None:
     text, calls, _ = _journey(tmp_path, "1\n6\ne\nr\nb\nr\ne\n\n")
     assert calls == [("fictional_a", ("portia",))] * 2
-    assert "Cancelled. No attention evaluation started." in text
-    assert "Follow-Ups due (owner count: 2)" in text
-    assert text.count("Checking selected modules...") == 2
+    assert "Cancelled. No new check was started." in text
+    assert "Follow-ups due (2 reported)" in text
+    assert text.count("Checking classroom work in the selected applications...") == 2
 
 
 def test_failed_refresh_is_stale_and_detail_refused(tmp_path: Path) -> None:
@@ -151,9 +152,9 @@ def test_failed_refresh_is_stale_and_detail_refused(tmp_path: Path) -> None:
         tmp_path, "1\n6\ne\nr\ne\n1\n\n", fail_refresh=True,
     )
     assert len(calls) == 2
-    assert "REFRESH REQUIRED" in text
+    assert "Results may be out of date." in text
     assert "Item unavailable or stale" in text
-    assert "Attention Needed — Item detail" not in text
+    assert "Attention Needed — Review item" not in text
 
 
 def test_new_selection_requires_fresh_consent(tmp_path: Path) -> None:
@@ -162,8 +163,8 @@ def test_new_selection_requires_fresh_consent(tmp_path: Path) -> None:
         ("fictional_a", ("portia",)),
         ("fictional_b", ("scoreform", "quillan", "concord", "meridian", "portia")),
     ]
-    assert "Class: fictional_b (2026-2027)" in text
-    assert "Selected coverage: 5/5 fully evaluated" in text
+    assert "Attention Needed — fictional_b | 2026-2027" in text
+    assert "All five classroom applications checked." in text
 
 
 @pytest.mark.parametrize("commands", [
@@ -182,14 +183,14 @@ def test_scope_changed_after_read_discards_observation(tmp_path: Path) -> None:
         tmp_path, "1\n6\ne\n\n", change_after_read=True,
     )
     assert len(calls) == 1
-    assert "no empty/clear result is implied" in text
+    assert "No current result is available." in text
     assert "Follow-Ups due" not in text
 
 
 def test_malformed_minimized_observation_is_not_rendered(tmp_path: Path) -> None:
     text, _, _ = _journey(tmp_path, "1\n6\ne\n\n", malformed=True)
     assert "PRIVATE_CANARY" not in text
-    assert "no empty/clear result is implied" in text
+    assert "No current result is available." in text
 
 
 def test_quit_from_filter_value_does_not_evaluate_again(tmp_path: Path) -> None:
@@ -219,4 +220,4 @@ def test_scope_changes_before_consent_refuse_provider_call(tmp_path: Path) -> No
         read_context=lambda: next(contexts), evaluate=evaluate,
     )
     assert not calls
-    assert "Checking selected modules" not in output.getvalue()
+    assert "Checking classroom work in the selected applications" not in output.getvalue()

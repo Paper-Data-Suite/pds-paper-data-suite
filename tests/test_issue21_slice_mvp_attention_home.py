@@ -121,9 +121,9 @@ def test_report_remains_visible_until_explicit_navigation(
     # itself, not the first occurrence of a navigation command in the journey.
     assert view.count("Attention Needed — Results") == 1
     confirmation, results = view.split("Attention Needed — Results", 1)
-    assert "Attention Needed — Confirm" in confirmation
+    assert "Attention Needed — Check classroom work" in confirmation
     assert "Coverage: 1/6 modules evaluated" in results
-    navigation = "Enter / B / M: Teacher Home   Q: Quit Suite"
+    navigation = "M. Teacher Home\nQ. Quit"
     assert results.count(navigation) == 1
     assert results.index("Coverage:") < results.index(navigation)
     assert results.endswith("Selection: ")
@@ -142,8 +142,8 @@ def test_attention_stages_have_separate_screen_headers(
 ) -> None:
     view, _, _ = _run(tmp_path, "1\n4\ne\n\n")
     assert view.index("Attention Needed") < view.index(
-        "Attention Needed — Select Module"
-    ) < view.index("Attention Needed — Confirm") < view.index(
+        "Attention Needed — Choose applications"
+    ) < view.index("Attention Needed — Check classroom work") < view.index(
         "Attention Needed — Results"
     )
 
@@ -259,8 +259,8 @@ def test_unavailable_installation_has_actionable_status_not_empty(
         tmp_path, "1\n4\ne\n\n", result=workflow.AttentionRun("scope_refused")
     )
     assert len(calls) == 1
-    assert "installation unqualified" in text
-    assert "no empty/clear result is implied" in text
+    assert "Classroom work could not be checked" in text
+    assert "No current result is available." in text
 
 
 def test_bad_renderer_does_not_show_raw_private_exception(
@@ -284,7 +284,7 @@ def test_bad_renderer_does_not_show_raw_private_exception(
     )
     assert called == ["called"]
     assert "PRIVATE_STUDENT_NAME" not in output.getvalue()
-    assert "installation unqualified" in output.getvalue()
+    assert "Classroom work could not be checked" in output.getvalue()
 
 
 def test_readonly_context_finds_existing_core_classes_without_rosters(
@@ -340,7 +340,7 @@ def test_home_option_10_is_lazy_and_continues_to_home(
     )
     assert code == 0
     assert calls == ["manual"]
-    assert "Attention Needed — manual, opt-in" in output.getvalue()
+    assert "Attention Needed — review classroom work" in output.getvalue()
 
 
 def test_home_without_option_10_never_imports_attention_worker(
@@ -387,7 +387,7 @@ def test_issue22_new_class_owner_choices(
     assert not quit_home
     assert calls == [(tmp_path.resolve(), "2026-2027", "english_12", owners)]
     assert f"Coverage: {len(owners)}/6 modules evaluated (partial)" in text
-    assert "Vitrine: not available for class-scoped attention" in text
+    assert "Vitrine is not yet supported in Attention Needed." in text
     assert "Vitrine: Attention not evaluated" in text
     _, cancelled, _ = _run(tmp_path, f"1\n{choice}\nb\n")
     assert cancelled == []
@@ -427,7 +427,7 @@ def test_current_context_uses_active_year_metadata_and_switches(
     view = output.getvalue()
     assert "class_new" in view
     assert "class_old" not in view and "class_unverified" not in view
-    assert "school year could not be verified" in view
+    assert "school year could not be confirmed" in view
 
 
 def test_no_verified_classes_explained_without_evaluation(
@@ -442,4 +442,4 @@ def test_no_verified_classes_explained_without_evaluation(
         ),
         evaluate=lambda *_: pytest.fail("no eligible class"),
     )
-    assert "No verified classrooms for this school year" in output.getvalue()
+    assert "No classes are available for this school year" in output.getvalue()

@@ -57,6 +57,8 @@ from paper_data_suite.module_attention_projection import (
     AttentionProjection,
 )
 
+from paper_data_suite.module_attention_teacher_vocabulary import teacher_guidance
+
 _CASES = (
     ("1", "scoreform", "scoreform_scan_review", "open_scan_review",
      "Review returned-paper scans and incomplete attempts in ScoreForm."),
@@ -201,17 +203,18 @@ def test_exact_owner_handoff_and_stale_return(
     tmp_path: Path, choice: str, owner: str, code: str, action: str, guidance: str,
 ) -> None:
     text, evaluated, checked, launched, quit_home = _run(
-        tmp_path, choice, owner, code, action, "1\no\nl\nb\n1\n\n",
+        tmp_path, choice, owner, code, action, "1\no\no\n1\n\n",
     )
     assert evaluated == checked == launched == [owner]
     assert not quit_home
-    assert guidance in text
-    assert "This opens the application, not a specific work item." in text
-    assert "REFRESH REQUIRED" in text
+    assert teacher_guidance(guidance, owner) in text
+    assert "at its main menu?" in text
+    assert "Results may be out of date." in text
     assert "Item unavailable or stale" in text
-    assert "Application returned." in text
+    assert "Returned from " in text
+    assert "Application return" not in text
     assert action not in text and code not in text
-    assert text.count("Attention Needed — Item detail") == 1
+    assert text.count("Attention Needed — Review item") == 1
 
 
 @pytest.mark.parametrize("confirmation", ["b", "", "e", ":notes"])
@@ -225,7 +228,7 @@ def test_separate_launch_consent_is_required(
     assert evaluated == [owner]
     assert checked == launched == []
     assert "Cancelled. No application launched." in text
-    assert "REFRESH REQUIRED" not in text
+    assert "Results may be out of date." not in text
 
 
 @pytest.mark.parametrize("failure", ["custody", "launch", "context", "return"])
@@ -233,8 +236,8 @@ def test_launch_failure_and_context_drift_fail_closed(
     tmp_path: Path, failure: str,
 ) -> None:
     choice, owner, code, action, _ = _CASES[4]
-    commands = "1\no\nl\nb\n" if failure in {"context", "return"} else (
-        "1\no\nl\nb\n\n"
+    commands = "1\no\nl\nq\n" if failure in {"context", "return"} else (
+        "1\no\nl\n\n"
     )
     text, evaluated, checked, launched, _ = _run(
         tmp_path, choice, owner, code, action, commands,
@@ -245,9 +248,9 @@ def test_launch_failure_and_context_drift_fail_closed(
     assert launched == ([owner] if failure in {"launch", "return"} else [])
     if failure in {"context", "return"}:
         assert "Prior observation discarded." in text
-        assert text.count("Attention Needed — Results") == 1
+        assert text.count("Items to review (choose a number)") == 1
     else:
-        assert "REFRESH REQUIRED" in text
+        assert "Results may be out of date." in text
     assert _PRIVATE not in text
 
 
@@ -259,7 +262,7 @@ def test_unknown_action_has_only_generic_manual_guidance(tmp_path: Path) -> None
     assert evaluated == [owner]
     assert checked == launched == []
     assert guidance not in text
-    assert "Review this category in the reporting application." in text
+    assert "Review this item in Portia." in text
     assert _UNKNOWN_ACTION not in text
     assert _PRIVATE not in text
 
@@ -349,7 +352,7 @@ def test_core_class_metadata_drift_blocks_handoff(
     monkeypatch.setenv("PDS_WORKSPACE_ROOT", str(tmp_path.resolve()))
     choice, owner, code, action, _ = _CASES[4]
     text, evaluated, checked, launched, _ = _run(
-        tmp_path, choice, owner, code, action, "1\no\nl\nb\n",
+        tmp_path, choice, owner, code, action, "1\no\nl\nq\n",
         change_membership_at_guard=True,
     )
     assert evaluated == checked == [owner]
